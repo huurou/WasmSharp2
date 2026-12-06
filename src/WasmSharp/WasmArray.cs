@@ -1,3 +1,5 @@
+using WasmSharp.Exceptions;
+
 namespace WasmSharp;
 
 /// <summary>
@@ -16,10 +18,38 @@ internal sealed class WasmArray
         _elements = length == 0 ? [] : new WasmValue[length];
     }
 
-    internal static WasmValue Create(WasmArrayType type, int length, WasmValue initialValue)
+    /// <summary>
+    /// 全要素を同じ値で初期化した配列を生成します。
+    /// </summary>
+    /// <param name="type">生成する配列型</param>
+    /// <param name="length">配列の要素数</param>
+    /// <param name="initialValue">各要素の初期値 nullの場合は要素型の既定値</param>
+    /// <param name="stage">生成命令を実行する処理段階</param>
+    /// <param name="byteOffset">生成命令のバイト位置</param>
+    /// <param name="functionIndex">生成命令を含む関数の番号 定数式の場合はnull</param>
+    /// <returns>生成した配列への非null参照</returns>
+    /// <exception cref="WasmImplementationLimitException">要素数が実装上限を超える場合</exception>
+    internal static WasmValue Create(
+        WasmArrayType type,
+        uint length,
+        WasmValue? initialValue,
+        WasmProcessingStage stage,
+        long byteOffset,
+        uint? functionIndex = null
+    )
     {
-        var array = new WasmArray(type, length);
-        array._elements.AsSpan().Fill(type.ElementType.Pack(initialValue));
+        if (length > Array.MaxLength)
+        {
+            throw new WasmImplementationLimitException(
+                "配列の長さがコレクションの保持上限を超えました。",
+                WasmImplementationLimitReason.CollectionSize,
+                Array.MaxLength,
+                new WasmFailureLocation(stage, byteOffset, functionIndex)
+            );
+        }
+        var array = new WasmArray(type, (int)length);
+        var value = initialValue ?? WasmValue.CreateInitialValue(type.ElementType.ValueType.Kind);
+        array._elements.AsSpan().Fill(type.ElementType.Pack(value));
         return WasmValue.FromArray(array);
     }
 

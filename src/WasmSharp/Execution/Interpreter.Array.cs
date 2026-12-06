@@ -33,19 +33,17 @@ internal static partial class Interpreter
     {
         var type = GetArrayType(context, instruction);
         var length = (uint)context.PopValue().AsI32();
-        if (length > Array.MaxLength)
-        {
-            throw new WasmImplementationLimitException(
-                "配列の長さがコレクションの保持上限を超えました。",
-                WasmImplementationLimitReason.CollectionSize,
-                Array.MaxLength,
-                new WasmFailureLocation(context.Stage, instruction.ByteOffset, context.CurrentFunction.FunctionIndex)
-            );
-        }
-        var initialValue = useDefaultValue
-            ? WasmValue.CreateInitialValue(type.ElementType.ValueType.Kind)
-            : context.PopValue();
-        context.PushValue(WasmArray.Create(type, (int)length, initialValue));
+        WasmValue? initialValue = useDefaultValue ? null : context.PopValue();
+        context.PushValue(
+            WasmArray.Create(
+                type,
+                length,
+                initialValue,
+                context.Stage,
+                instruction.ByteOffset,
+                context.CurrentFunction.FunctionIndex
+            )
+        );
         return default;
     }
 

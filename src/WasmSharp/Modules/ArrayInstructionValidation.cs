@@ -13,7 +13,8 @@ internal static class ArrayInstructionValidation
         uint typeIndex,
         ValidationRule rule,
         long byteOffset,
-        uint functionIndex
+        byte sectionId,
+        uint? functionIndex = null
     )
     {
         if (typeIndex >= (uint)types.Length)
@@ -63,7 +64,7 @@ internal static class ArrayInstructionValidation
 
         WasmFailureLocation Location()
         {
-            return new WasmFailureLocation(WasmProcessingStage.Validate, byteOffset, functionIndex, 10);
+            return new WasmFailureLocation(WasmProcessingStage.Validate, byteOffset, functionIndex, sectionId);
         }
     }
 }
