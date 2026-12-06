@@ -18,6 +18,11 @@ internal readonly struct ArrayInstructionValidation(long byteOffset, byte sectio
     /// <param name="typeIndex">命令が参照する型番号</param>
     /// <param name="rule">命令に適用する検証規則</param>
     /// <returns>指定した番号の配列型</returns>
+    /// <exception cref="WasmValidateException">
+    /// 型番号が範囲外の場合、指定した型が配列型でない場合、array.new_defaultで要素型に既定値がない場合、
+    /// array.getで詰め込み型(i8またはi16)の要素を読む場合、array.get_sまたはarray.get_uで詰め込み型以外の要素を読む場合、
+    /// またはarray.set、array.fill、array.init_data、array.init_elemのいずれかで要素が可変でない配列に書き込む場合
+    /// </exception>
     internal WasmArrayType RequireType(ReadOnlySpan<WasmDefinedType> types, uint typeIndex, ValidationRule rule)
     {
         if (typeIndex >= (uint)types.Length)
@@ -50,6 +55,7 @@ internal readonly struct ArrayInstructionValidation(long byteOffset, byte sectio
     /// データセグメントから初期化できる要素型であることを検証します。
     /// </summary>
     /// <param name="type">データを読み込む配列の型</param>
+    /// <exception cref="WasmValidateException">参照型のように、配列要素の格納幅が0バイトでデータセグメントから初期化できない場合</exception>
     internal void RequireDataElementType(WasmArrayType type)
     {
         if (type.ElementType.DataByteWidth == 0)
@@ -63,6 +69,10 @@ internal readonly struct ArrayInstructionValidation(long byteOffset, byte sectio
     /// </summary>
     /// <param name="destination">コピー先の配列型</param>
     /// <param name="source">コピー元の配列型</param>
+    /// <exception cref="WasmValidateException">
+    /// コピー先の要素が可変でない場合、コピー元とコピー先で詰め込み型の有無や種類が異なる場合、
+    /// またはコピー元の要素の値型からコピー先の要素の値型へ代入できない場合
+    /// </exception>
     internal void RequireCopyTypes(WasmArrayType destination, WasmArrayType source)
     {
         RequireMutable(destination);
