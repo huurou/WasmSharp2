@@ -204,7 +204,7 @@ internal static class ConstantInitializer
                 var type = (WasmArrayType)types[(int)instruction.Index];
                 if (descriptor.Validation == ValidationRule.ArrayNewFixed)
                 {
-                    var length = (int)instruction.SecondaryIndex;
+                    var length = (int)instruction.FixedElementCount;
                     count -= length;
                     result = WasmArray.CreateFixed(type, operands.Slice(count, length));
                 }
@@ -335,9 +335,14 @@ internal static class ConstantInitializer
         ref int count
     )
     {
-        var type = ArrayInstructionValidation.RequireType(types, instruction.Index, rule, instruction.ByteOffset, sectionId);
-        var elementCount = instruction.SecondaryIndex;
-        if (rule != ValidationRule.ArrayNewFixed)
+        var validation = new ArrayInstructionValidation(instruction.ByteOffset, sectionId);
+        var type = validation.RequireType(types, instruction.Index, rule);
+        uint elementCount;
+        if (rule == ValidationRule.ArrayNewFixed)
+        {
+            elementCount = instruction.FixedElementCount;
+        }
+        else
         {
             if (count == 0 || operands[--count].Kind != WasmValueKind.I32)
             {

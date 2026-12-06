@@ -55,6 +55,11 @@ internal readonly struct Instruction(
     internal uint SecondaryIndex { get; } = secondaryIndex;
 
     /// <summary>
+    /// array.new_fixedが即値で指定する要素数
+    /// </summary>
+    internal uint FixedElementCount => SecondaryIndex;
+
+    /// <summary>
     /// 入力バイナリ上の命令のバイト位置
     /// </summary>
     internal long ByteOffset { get; } = byteOffset;

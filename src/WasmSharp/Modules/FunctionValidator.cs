@@ -717,7 +717,9 @@ internal static class FunctionValidator
         {
             var rule = descriptor.Validation;
             var offset = instruction.ByteOffset;
-            var array = RequireArrayType(instruction.Index);
+            var validation = new ArrayInstructionValidation(offset, 10, moduleFunctionIndex);
+            var types = module.Types.AsSpan();
+            var array = validation.RequireType(types, instruction.Index, rule);
             var elementType = array.ElementType.ValueType;
             switch (rule)
             {
@@ -731,7 +733,7 @@ internal static class FunctionValidator
                     stack.Add(WasmValueType.ArrayReference(array, isNullable: false));
                     break;
                 case ValidationRule.ArrayNewFixed:
-                    var count = instruction.SecondaryIndex;
+                    var count = instruction.FixedElementCount;
                     var frame = frames[^1];
                     if (frame.Unreachable)
                     {
@@ -749,14 +751,7 @@ internal static class FunctionValidator
                     if (descriptor.Immediate == ImmediateKind.TypeAndDataIndex)
                     {
                         RequireDataSegment(instruction.SecondaryIndex, offset);
-                        if (array.ElementType.DataByteWidth == 0)
-                        {
-                            throw ValidationDiagnostics.ValidationFailure(
-                                "array type is not numeric or vector",
-                                "参照型の配列要素はデータセグメントから初期化できません。",
-                                new WasmFailureLocation(WasmProcessingStage.Validate, offset, moduleFunctionIndex, 10)
-                            );
-                        }
+                        validation.RequireDataElementType(array);
                     }
                     else if (!elementType.Accepts(GetElementType(instruction.SecondaryIndex, offset)))
                     {
@@ -788,24 +783,12 @@ internal static class FunctionValidator
                     PopArrayAndIndex(array);
                     break;
                 case ValidationRule.ArrayCopy:
-                    var source = RequireArrayType(instruction.SecondaryIndex);
-                    ArrayInstructionValidation.RequireCopyTypes(array, source, offset, 10, moduleFunctionIndex);
+                    var source = validation.RequireType(types, instruction.SecondaryIndex, rule);
+                    validation.RequireCopyTypes(array, source);
                     Pop(WasmValueKind.I32, offset);
                     PopArrayAndIndex(source);
                     PopArrayAndIndex(array);
                     break;
-            }
-
-            WasmArrayType RequireArrayType(uint index)
-            {
-                return ArrayInstructionValidation.RequireType(
-                    module.Types.AsSpan(),
-                    index,
-                    rule,
-                    offset,
-                    10,
-                    moduleFunctionIndex
-                );
             }
 
             void PopArrayAndIndex(WasmArrayType type)

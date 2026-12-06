@@ -16,7 +16,7 @@ internal static partial class Interpreter
 
     internal static ExecutionResult ArrayNewFixed(InterpreterContext context, in Instruction instruction)
     {
-        var count = (int)instruction.SecondaryIndex;
+        var count = (int)instruction.FixedElementCount;
         var first = context.ValueCount - count;
         var value = WasmArray.CreateFixed(GetArrayType(context, instruction), context.GetValues(first, count));
         context.TruncateValues(first);
@@ -100,27 +100,48 @@ internal static partial class Interpreter
         return default;
     }
 
-    private static WasmArray? PopArrayDestination(
+    private static ExecutionResult InitializeArrayFromSegment(
         InterpreterContext context,
-        uint offset,
-        uint length,
-        out WasmTrapReason reason
+        in Instruction instruction,
+        bool fromData
     )
     {
+        var length = (uint)context.PopValue().AsI32();
+        var source = (uint)context.PopValue().AsI32();
+        var destination = (uint)context.PopValue().AsI32();
         var reference = context.PopValue();
+        // 転送元も範囲外の場合、null参照または転送先の範囲外を先に報告する。
         if (reference.IsNullReference)
         {
-            reason = WasmTrapReason.NullArrayReference;
-            return null;
+            return ArrayTrap(context, instruction, WasmTrapReason.NullArrayReference);
         }
         var array = reference.AsArray();
-        if (!array.ContainsRange(offset, length))
+        if (!array.ContainsRange(destination, length))
         {
-            reason = WasmTrapReason.ArrayOutOfBounds;
-            return null;
+            return ArrayTrap(context, instruction, WasmTrapReason.ArrayOutOfBounds);
         }
-        reason = default;
-        return array;
+
+        var instance = context.CurrentFunction.Instance;
+        var segmentIndex = (int)instruction.SecondaryIndex;
+        if (fromData)
+        {
+            var segment = instance.DataSegments[segmentIndex];
+            if (!segment.TryGetBytes(source, length, array.Type.ElementType.DataByteWidth, out var bytes))
+            {
+                return ArrayTrap(context, instruction, WasmTrapReason.MemoryOutOfBounds);
+            }
+            array.InitializeFromData(destination, bytes);
+        }
+        else
+        {
+            var segment = instance.ElementSegments[segmentIndex];
+            if (!segment.TryGetValues(source, length, out var values))
+            {
+                return ArrayTrap(context, instruction, WasmTrapReason.TableOutOfBounds);
+            }
+            array.WriteReferences(destination, values);
+        }
+        return default;
     }
 
     private static ExecutionResult ArrayTrap(InterpreterContext context, in Instruction instruction, WasmTrapReason reason)

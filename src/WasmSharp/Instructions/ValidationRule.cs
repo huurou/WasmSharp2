@@ -241,42 +241,42 @@ internal enum ValidationRule
     StructSet,
 
     /// <summary>
-    /// 要素の初期値とi32の要素数を検証し、非nullの配列参照を積む
+    /// 初期値の型とi32の要素数を確認し、結果を非nullの配列参照とする検証規則
     /// </summary>
     ArrayNew,
 
     /// <summary>
-    /// 要素を既定値で初期化できることと要素数がi32であることを検証する
+    /// 要素を既定値で初期化できることと、要素数がi32であることを確認する検証規則
     /// </summary>
     ArrayNewDefault,
 
     /// <summary>
-    /// 即値で指定した個数の初期値を要素型に照らして検証する
+    /// 即値で指定した個数の初期値を要素型と照合する検証規則
     /// </summary>
     ArrayNewFixed,
 
     /// <summary>
-    /// セグメントの内容を配列要素に格納できることを検証し、非nullの配列参照を積む
+    /// セグメントの内容を配列要素に格納できることを確認し、結果を非nullの配列参照とする検証規則
     /// </summary>
     ArrayNewSegment,
 
     /// <summary>
-    /// 詰め込み型でない配列の参照とi32の添字を検証する
+    /// 詰め込み型でない要素を持つ配列への参照とi32の添字を要求する検証規則
     /// </summary>
     ArrayGet,
 
     /// <summary>
-    /// i8またはi16の配列参照とi32の添字を検証する
+    /// i8またはi16を要素とする配列への参照とi32の添字を要求する検証規則
     /// </summary>
     ArrayGetPacked,
 
     /// <summary>
-    /// 要素が可変であることと、配列参照・添字・書き込む値の型を検証する
+    /// 要素の可変性と、配列参照・添字・書き込む値の型を確認する検証規則
     /// </summary>
     ArraySet,
 
     /// <summary>
-    /// nullを許す配列参照を受け取り、要素数をi32として積む
+    /// nullを許す配列参照を入力とし、結果をi32とする検証規則
     /// </summary>
     ArrayLen,
 
@@ -291,7 +291,7 @@ internal enum ValidationRule
     ArrayCopy,
 
     /// <summary>
-    /// 配列が可変で、セグメントの内容を配列要素に書き込めることを検証する
+    /// 配列要素が可変で、セグメントの内容を格納できることを確認する検証規則
     /// </summary>
     ArrayInitSegment,
 

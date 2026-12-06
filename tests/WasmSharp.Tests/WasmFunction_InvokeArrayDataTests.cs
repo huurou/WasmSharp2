@@ -152,14 +152,14 @@ internal partial class WasmFunction_InvokeTests
         }
 
         // Act & Assert
-        var newError = await Assert.That(() => create.Invoke(context, [source, one])).ThrowsExactly<WasmTrapException>();
-        var initError = await Assert
-            .That(() => init.Invoke(context, [array, zero, source, one]))
-            .ThrowsExactly<WasmTrapException>();
         using (Assert.Multiple())
         {
-            await Assert.That(newError!.Reason).IsEqualTo(WasmTrapReason.MemoryOutOfBounds);
-            await Assert.That(initError!.Reason).IsEqualTo(WasmTrapReason.MemoryOutOfBounds);
+            var newError = await Assert.That(() => create.Invoke(context, [source, one])).ThrowsExactly<WasmTrapException>();
+            var initError = await Assert
+                .That(() => init.Invoke(context, [array, zero, source, one]))
+                .ThrowsExactly<WasmTrapException>();
+            await Assert.That(newError?.Reason).IsEqualTo(WasmTrapReason.MemoryOutOfBounds);
+            await Assert.That(initError?.Reason).IsEqualTo(WasmTrapReason.MemoryOutOfBounds);
         }
     }
 

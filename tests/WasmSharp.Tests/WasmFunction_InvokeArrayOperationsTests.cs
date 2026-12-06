@@ -8,7 +8,7 @@ internal partial class WasmFunction_InvokeTests
     [Test]
     [Arguments(0)]
     [Arguments(3)]
-    public async Task 指定した個数のGC配列を生成する_空配列を含めて長さを取得できる(int length)
+    public async Task 指定した長さのGC配列を生成する_空配列を含めてArrayLenが指定した長さを返す(int length)
     {
         // Arrange
         var context = new WasmExecutionContext();

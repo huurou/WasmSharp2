@@ -39,6 +39,11 @@ internal readonly struct DecodedInstruction
     internal uint SecondaryIndex { get; }
 
     /// <summary>
+    /// array.new_fixedが即値で指定する要素数
+    /// </summary>
+    internal uint FixedElementCount => SecondaryIndex;
+
+    /// <summary>
     /// メモリ命令のアラインメント指数とオフセット
     /// </summary>
     internal MemoryArgument MemoryArgument => new MemoryArgument(_memoryAlignment, _memoryOffset);
@@ -216,16 +221,34 @@ internal readonly struct DecodedInstruction
     }
 
     /// <summary>
-    /// 2個のu32即値を持つ入力命令を構築します。
+    /// 2個の添字を持つ入力命令を構築します。
     /// </summary>
     /// <param name="opcode">命令の識別子</param>
     /// <param name="index">符号化順で最初の添字</param>
-    /// <param name="secondaryIndex">2番目の添字または要素数</param>
+    /// <param name="secondaryIndex">符号化順で2番目の添字</param>
     /// <param name="byteOffset">入力バイナリ上の命令のバイト位置</param>
     /// <returns>指定した2個の即値を持つ命令</returns>
     internal static DecodedInstruction WithIndexPair(OpcodeKey opcode, uint index, uint secondaryIndex, long byteOffset)
     {
         return new(opcode, byteOffset, index: index, secondaryIndex: secondaryIndex);
+    }
+
+    /// <summary>
+    /// 型番号と要素数を持つ配列生成命令を構築します。
+    /// </summary>
+    /// <param name="opcode">命令の識別子</param>
+    /// <param name="typeIndex">配列の型番号</param>
+    /// <param name="elementCount">スタックから取り出す初期値の個数</param>
+    /// <param name="byteOffset">入力バイナリ上の命令のバイト位置</param>
+    /// <returns>指定した型番号と要素数を持つ命令</returns>
+    internal static DecodedInstruction WithTypeAndElementCount(
+        OpcodeKey opcode,
+        uint typeIndex,
+        uint elementCount,
+        long byteOffset
+    )
+    {
+        return new DecodedInstruction(opcode, byteOffset, index: typeIndex, secondaryIndex: elementCount);
     }
 
     /// <summary>

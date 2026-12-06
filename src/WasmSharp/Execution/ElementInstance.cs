@@ -30,8 +30,12 @@ internal sealed class ElementInstance(ReadOnlySpan<WasmValue> values)
     }
 
     /// <summary>
-    /// 指定範囲が現在の要素セグメントに収まる場合、その範囲の評価済み参照を返します。
+    /// 要素セグメントの指定範囲から評価済みの参照を取得します。
     /// </summary>
+    /// <param name="source">要素セグメント内の先頭要素の添字</param>
+    /// <param name="length">読み取る要素数</param>
+    /// <param name="values">成功時は指定範囲の参照列、失敗時は空の参照列</param>
+    /// <returns>指定範囲が現在の要素セグメントに収まる場合はtrue、それ以外はfalse</returns>
     internal bool TryGetValues(uint source, uint length, out ReadOnlySpan<WasmValue> values)
     {
         if (!UnsignedRange.Fits(source, length, Length))

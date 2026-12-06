@@ -165,16 +165,18 @@ internal partial class WasmFunction_InvokeTests
         }
 
         // Act & Assert
-        var newError = await Assert.That(() => create.Invoke(context, [zero, one])).ThrowsExactly<WasmTrapException>();
-        var initError = await Assert
-            .That(() => init.Invoke(context, [array, zero, zero, one]))
-            .ThrowsExactly<WasmTrapException>();
-        var offsetError = await Assert.That(() => create.Invoke(context, [one, zero])).ThrowsExactly<WasmTrapException>();
         using (Assert.Multiple())
         {
-            await Assert.That(newError!.Reason).IsEqualTo(WasmTrapReason.TableOutOfBounds);
-            await Assert.That(initError!.Reason).IsEqualTo(WasmTrapReason.TableOutOfBounds);
-            await Assert.That(offsetError!.Reason).IsEqualTo(WasmTrapReason.TableOutOfBounds);
+            var newError = await Assert.That(() => create.Invoke(context, [zero, one])).ThrowsExactly<WasmTrapException>();
+            var initError = await Assert
+                .That(() => init.Invoke(context, [array, zero, zero, one]))
+                .ThrowsExactly<WasmTrapException>();
+            var offsetError = await Assert
+                .That(() => create.Invoke(context, [one, zero]))
+                .ThrowsExactly<WasmTrapException>();
+            await Assert.That(newError?.Reason).IsEqualTo(WasmTrapReason.TableOutOfBounds);
+            await Assert.That(initError?.Reason).IsEqualTo(WasmTrapReason.TableOutOfBounds);
+            await Assert.That(offsetError?.Reason).IsEqualTo(WasmTrapReason.TableOutOfBounds);
         }
     }
 

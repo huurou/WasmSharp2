@@ -144,7 +144,7 @@ namespace WasmSharp.Instructions;
     0xFB,
     0x08,
     "array.new_fixed",
-    ImmediateKind.IndexPair,
+    ImmediateKind.TypeAndElementCount,
     StackEffectKind.ArrayNewFixed,
     ValidationRule.ArrayNewFixed,
     nameof(Interpreter.ArrayNewFixed)

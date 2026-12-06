@@ -6,6 +6,23 @@ namespace WasmSharp.Tests;
 internal partial class WasmModule_ValidateTests
 {
     [Test]
+    public async Task 到達不能な位置でArrayNewFixedの初期値が不足する_積まれた値の型が正しければ検証に成功する()
+    {
+        // Arrange
+        var module = ReferenceControlModule.Create(
+            [2, 0x5E, 0x7E, 0, 0x60, 0, 1, 0x64, 0], // (array i64), (func (result (ref 0)))
+            [0x00, 0x42, 0, 0xFB, 8, 0, 2], // unreachable; i64.const 0; array.new_fixed 0 2
+            typeIndex: 1
+        );
+
+        // Act
+        var validated = module.Validate();
+
+        // Assert
+        await Assert.That(validated).IsSameReferenceAs(module);
+    }
+
+    [Test]
     [Arguments("FB0604", "unknown type 4")]
     [Arguments("FB080300", "non-array type 3")]
     [Arguments("4100FB0702", "array type is not defaultable")] // 要素数0でも非null参照は既定値にできない

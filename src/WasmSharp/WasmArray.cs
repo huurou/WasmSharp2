@@ -63,6 +63,12 @@ internal sealed class WasmArray
         return WasmValue.FromArray(array);
     }
 
+    /// <summary>
+    /// リトルエンディアンのバイト列から配列を生成します。
+    /// </summary>
+    /// <param name="type">要素の格納幅が1バイト以上の配列型</param>
+    /// <param name="bytes">長さが要素の格納幅の倍数であるバイト列</param>
+    /// <returns>生成した配列への非null参照</returns>
     internal static WasmValue CreateFromData(WasmArrayType type, ReadOnlySpan<byte> bytes)
     {
         var array = new WasmArray(type, bytes.Length / type.ElementType.DataByteWidth);
@@ -71,8 +77,10 @@ internal sealed class WasmArray
     }
 
     /// <summary>
-    /// 呼び出し元で範囲を確認した配列要素に、バイト列から読み取った値を順に書き込みます。
+    /// 要素の格納幅が1バイト以上の配列に、バイト列から読み取った値を順に書き込みます。
     /// </summary>
+    /// <param name="destination">すべての値が配列に収まることを確認済みの書き込み開始位置(要素単位)</param>
+    /// <param name="bytes">長さが要素の格納幅の倍数であるリトルエンディアンのバイト列</param>
     internal void InitializeFromData(uint destination, ReadOnlySpan<byte> bytes)
     {
         var element = Type.ElementType;

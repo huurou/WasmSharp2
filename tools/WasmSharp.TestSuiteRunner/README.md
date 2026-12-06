@@ -143,7 +143,14 @@ Core 2.0では147入力・53,907件を実行し、52,830件が成立、1,077件�
 
 ### GC配列の受入結果
 
-[GC配列(#16)](https://github.com/huurou/WasmSharp2/issues/16)の着手前(`fcbf75f`)と実装後(`8a88929`)で、同じ固定manifestを版ごとの検証プロファイルで実行しました。`compare-run`の比較キーは`(input_path, command_index)`です。以下のパスは`test/core`からの相対パス、番号は入力内の0始まりのcommand順序で、範囲の両端を含みます。[受入条件(#104)](https://github.com/huurou/WasmSharp2/issues/104)
+[GC配列(#16)](https://github.com/huurou/WasmSharp2/issues/16)の着手前(`fcbf75f`)と実装後(`8a88929`)を版別に比較しました。Core 2.0用とCore 3.0用の固定manifestは別々です。各版では着手前後で同じmanifestを使いました。[受入条件(#104)](https://github.com/huurou/WasmSharp2/issues/104)
+
+| 版 | `profile.id` | この比較に使ったmanifestのSHA-256 |
+| --- | --- | --- |
+| Core 2.0 | `core2` | `a8ffe33878083e86aa65bcdee95660b264f28510a9be89282444adb1c20a30fb` |
+| Core 3.0 | `core3` | `fae0dc8dc654063bc094674fc4aa9ad3df8ba464ec69c06bc97e24a264cfaaf0` |
+
+`compare-run`の比較キーは`(input_path, command_index)`です。以下のパスは`test/core`からの相対パス、番号は入力内の0始まりのcommand順序で、範囲の両端を含みます。
 
 構造体との混在を前提としない配列の公式ケースでは、`gc/array*.wast`の7入力225件と、可変性のバイナリ表現やサブタイプを調べる9件の計234件が新たに成立しました。`gc/array.wast`の0は配列の要素型に抽象型`(ref struct)`を含みますが、構造体の定義や生成は必要ありません。
 
@@ -180,6 +187,7 @@ Core 2.0では147入力・53,907件を実行し、52,830件が成立、1,077件�
 固定素材にない境界は次の公開APIの直接テストで確認しました。
 
 - [配列型のリンク](../../tests/WasmSharp.Tests/WasmModule_InstantiateArrayTypesTests.cs)と[配列参照の判定](../../tests/WasmSharp.Tests/WasmFunction_InvokeArrayReferenceTests.cs): 型番号が異なるモジュール間で再帰配列型を照合し、生成時の具体型とnull可否に従ってキャストと分岐の成否を確認する
+- [固定要素数の配列生成命令の検証](../../tests/WasmSharp.Tests/WasmModule_ValidateArrayOperationsTests.cs): `array.new_fixed`の初期値が足りなくても、到達不能な位置ではスタック上の値が要素型に適合すれば受理する 到達可能な位置での不足や、到達不能な位置に積まれた値の型違いは拒否する
 - [配列の定数式](../../tests/WasmSharp.Tests/WasmModule_InstantiateArrayInitializersTests.cs): テーブルの初期値として生成した配列は全要素で共有し、別のインスタンスには新たに割り当てる
 - [要素セグメントからの転送](../../tests/WasmSharp.Tests/WasmFunction_InvokeArrayElementSegmentTests.cs): セグメントで別々に生成した空配列を`array.new_elem`と`array.init_elem`で取り込むと、同じ要素を選んだ場合だけ`ref.eq`が成立する
 - [データの読み取り](../../tests/WasmSharp.Tests/WasmFunction_InvokeArrayDataTests.cs)では非整列位置のNaNとv128の全ビットを、[公開CLIの参照値照合](../../tests/WasmSharp.TestSuiteRunner.Tests/RunnerCli_RunTests.References.cs)では配列を外部化したときのtokenの共有と、null・i31と非nullの配列との区別を確認する
@@ -189,9 +197,38 @@ Core 2.0では147入力・53,907件を実行し、52,830件が成立、1,077件�
 | Core 2.0 | 147 | 53,907 | 52,830 | 52,830 | 0 | 0 | 0 | 1,077 | 0 |
 | Core 3.0 | 255 | 65,193 | 62,991 | 63,492 | 0 | 100 | 0 | 1,241 | 360 |
 
-Core 3.0で記録が変わったのは上の501件だけです。未対応56件では配列型(`0x5e`)の診断が解消し、それらを起点とした前提不成立445件も成立しました。残った前提不成立は`cause.direct`をたどった起点が全件で`cause.origins`と一致しました。未対応とそれに依存する前提不成立は、末尾呼び出しが48件と117件、タグ付きWasm例外が44件と171件、Relaxed SIMDが8件と69件です。残る3件は従来どおりテキスト形式で対象外の`comments.wast`の4に依存する5–7で、このため`run`は終了1でした。配列の未対応・前提不成立や、対象外へ移したケースはありません。
+Core 3.0で記録が変わったのは上の501件だけです。未対応56件では配列型(`0x5e`)の診断が解消し、それらを起点とした前提不成立445件も成立しました。残った前提不成立は`cause.direct`をたどった起点が全件で`cause.origins`と一致しました。未対応とそれに依存する前提不成立は、[末尾呼び出し(#17)](https://github.com/huurou/WasmSharp2/issues/17)が48件と117件、タグ付きWasm例外([#18](https://github.com/huurou/WasmSharp2/issues/18)・[#19](https://github.com/huurou/WasmSharp2/issues/19))が44件と171件、[Relaxed SIMD(#20)](https://github.com/huurou/WasmSharp2/issues/20)が8件と69件です。残る3件は従来どおりテキスト形式で対象外の`comments.wast`の4に依存する5–7で、このため`run`は終了1でした。配列の未対応・前提不成立や、対象外へ移したケースはありません。
 
-再確認するときは、両版で同じmanifestの`run`を着手前後のランナーで行い、各版で着手前の結果を`compare-run --baseline`に指定します。Core 2.0ではさらに[固定baseline](../../baselines/core2/wasm-tools-1.263.0.zip)内の`run-baseline.json`とも比較します。両版ともmanifestとの照合でキーの重複・欠落はなく、入力異常・未処理は0件でした。3回の比較はすべて終了0で、条件差・出典差・素材差・追加・欠落・未比較・回帰は0件でした。Core 2.0はどちらの比較元とも全件の分類・期待診断・実際の診断が一致し、`run`と`verify`も終了0でした。
+<details>
+<summary>残った未対応100件と前提不成立360件のケースID・担当Issue</summary>
+
+未対応は`diagnostics[].feature`、前提不成立はその起点の診断で分類しました。末尾呼び出しは`return_call`・`return_call_indirect`・`return_call_ref`、タグ付き例外は`tag section`・`tag import`・`try_table`・`throw`・`throw_ref`・例外参照型、Relaxed SIMDは`.relaxed_`を含む命令です。`heap type`の診断は該当バイトが`0x69`(ヒープ型`exn`)であることを確認しました。
+
+| 起点の担当 | 公式入力 | 未対応のcommand順序 | 前提不成立のcommand順序 |
+| --- | --- | --- | --- |
+| #17 | `return_call.wast` | 0、34–46 | 1–33 |
+| #17 | `return_call_indirect.wast` | 0、61–77 | 1–49 |
+| #17 | `return_call_ref.wast` | 0、33–40、42、44、46–50 | 1–32、41、43、45 |
+| #18・#19 | `exceptions/tag.wast` | 0、2–5、7–9 | 1、6 |
+| #18・#19 | `exceptions/throw.wast` | 0、10–12 | 1–9 |
+| #18・#19 | `exceptions/throw_ref.wast` | 0、13–14 | 1–12 |
+| #18・#19 | `exceptions/try_table.wast` | 0、2、42、46–54、60–61 | 1、3–41、43、55–59 |
+| #18・#19 | `exports.wast` | 29 | — |
+| #18・#19 | `imports.wast` | 0、10、50–54 | 1、11–12、18–25、27–43、46、63–66、68–80、122、130–131、163、185–186 |
+| #18・#19 | `instance.wast` | 0、5、10、15、18 | 1–4、6–9、11–14、16–17、19–22 |
+| #18・#19 | `ref_null.wast` | 0、6 | 1–5、7–33 |
+| #20 | `relaxed-simd/i16x8_relaxed_q15mulr_s.wast` | 0 | 1–2 |
+| #20 | `relaxed-simd/i32x4_relaxed_trunc.wast` | 0 | — |
+| #20 | `relaxed-simd/i8x16_relaxed_swizzle.wast` | 0 | 1–5 |
+| #20 | `relaxed-simd/relaxed_dot_product.wast` | 0 | 1–10 |
+| #20 | `relaxed-simd/relaxed_laneselect.wast` | 0 | 1–11 |
+| #20 | `relaxed-simd/relaxed_madd_nmadd.wast` | 0、17 | 1–16、18 |
+| #20 | `relaxed-simd/relaxed_min_max.wast` | 0 | 1–24 |
+| テキスト形式(対象外) | `comments.wast` | — | 5–7 |
+
+</details>
+
+再確認するときは、着手前と実装後の各ランナーで`run --manifest`にCore 2.0用とCore 3.0用のmanifestをそれぞれ指定し、結果を版別に保存します。`compare-run`には同じ版の着手前の結果を`--baseline`、実装後の結果を`--current`として渡します。Core 2.0ではさらに[固定baseline](../../baselines/core2/wasm-tools-1.263.0.zip)内の`run-baseline.json`とも比較します。両版ともmanifestとの照合でキーの重複・欠落はなく、入力異常・未処理は0件でした。3回の比較はすべて終了0で、条件差・出典差・素材差・追加・欠落・未比較・回帰は0件でした。Core 2.0はどちらの比較元とも全件の分類・期待診断・実際の診断が一致し、`run`と`verify`も終了0でした。
 
 ## Core 2.0の初回の生成・実行とbaseline保存
 

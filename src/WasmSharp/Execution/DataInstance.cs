@@ -35,6 +35,11 @@ internal sealed class DataInstance(DataDefinition definition)
     /// <summary>
     /// 指定したバイト位置から、指定個数の要素を格納するバイト列を取得します。
     /// </summary>
+    /// <param name="source">データセグメント内の先頭バイト位置</param>
+    /// <param name="count">読み取る要素数</param>
+    /// <param name="elementWidth">1要素あたりのバイト数</param>
+    /// <param name="bytes">成功時は指定範囲のバイト列、失敗時は空のバイト列</param>
+    /// <returns>指定範囲が現在のデータセグメントに収まる場合はtrue、それ以外はfalse</returns>
     internal bool TryGetBytes(uint source, uint count, byte elementWidth, out ReadOnlySpan<byte> bytes)
     {
         var byteLength = (ulong)count * elementWidth;

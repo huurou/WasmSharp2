@@ -108,7 +108,7 @@ internal enum ImmediateKind
     CastBranch,
 
     /// <summary>
-    /// 符号なしLEB128で符号化された2個の32ビット整数 通常は添字の組、array.new_fixedでは型番号と要素数
+    /// 符号なしLEB128で符号化された2個の32ビット添字
     /// </summary>
     IndexPair,
 
@@ -131,4 +131,9 @@ internal enum ImmediateKind
     /// <see cref="MemoryArgument"/>に続けて1バイトのlane番号を指定する。
     /// </summary>
     MemoryArgumentLaneIndex,
+
+    /// <summary>
+    /// 配列の型番号に固定の要素数が続くu32の組
+    /// </summary>
+    TypeAndElementCount,
 }
