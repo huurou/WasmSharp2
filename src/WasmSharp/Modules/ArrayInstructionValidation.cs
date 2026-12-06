@@ -51,7 +51,7 @@ internal static class ArrayInstructionValidation
                 Location()
             );
         }
-        if (rule == ValidationRule.ArraySet && !type.ElementType.IsMutable)
+        if (rule is ValidationRule.ArraySet or ValidationRule.ArrayInitData && !type.ElementType.IsMutable)
         {
             throw ValidationDiagnostics.ValidationFailure(
                 "array is immutable",

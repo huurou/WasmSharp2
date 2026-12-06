@@ -29,13 +29,23 @@ internal sealed class DataInstance(DataDefinition definition)
     /// <returns>転送に成功した場合はtrue いずれかの範囲が無効な場合はメモリを変更せずfalse</returns>
     internal bool TryInitialize(WasmMemory memory, ulong destination, uint source, uint length)
     {
-        // 全範囲が配列に収まることを確かめてから、Span用のintへ変換する。
-        if ((ulong)source + length > (ulong)_bytes.Length)
+        return TryGetBytes(source, length, 1, out var bytes) && memory.TryWrite(destination, bytes);
+    }
+
+    /// <summary>
+    /// 指定したバイト位置から、指定個数の要素を格納するバイト列を取得します。
+    /// </summary>
+    internal bool TryGetBytes(uint source, uint count, byte elementWidth, out ReadOnlySpan<byte> bytes)
+    {
+        var byteLength = (ulong)count * elementWidth;
+        if (source + byteLength > Length)
         {
+            bytes = default;
             return false;
         }
 
-        return memory.TryWrite(destination, _bytes.AsSpan((int)source, (int)length));
+        bytes = _bytes.AsSpan((int)source, (int)byteLength);
+        return true;
     }
 
     /// <summary>

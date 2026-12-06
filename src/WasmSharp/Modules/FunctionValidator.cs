@@ -176,6 +176,8 @@ internal static class FunctionValidator
                 case ValidationRule.ArrayNew:
                 case ValidationRule.ArrayNewDefault:
                 case ValidationRule.ArrayNewFixed:
+                case ValidationRule.ArrayNewData:
+                case ValidationRule.ArrayInitData:
                 case ValidationRule.ArrayGet:
                 case ValidationRule.ArrayGetPacked:
                 case ValidationRule.ArraySet:
@@ -730,6 +732,29 @@ internal static class FunctionValidator
                         Pop(elementType, offset);
                     }
                     stack.Add(WasmValueType.ArrayReference(array, isNullable: false));
+                    break;
+                case ValidationRule.ArrayNewData:
+                case ValidationRule.ArrayInitData:
+                    RequireDataSegment(instruction.SecondaryIndex, offset);
+                    if (array.ElementType.DataByteWidth == 0)
+                    {
+                        throw ValidationDiagnostics.ValidationFailure(
+                            "array type is not numeric or vector",
+                            "参照型の配列要素はデータセグメントから初期化できません。",
+                            new WasmFailureLocation(WasmProcessingStage.Validate, offset, moduleFunctionIndex, 10)
+                        );
+                    }
+                    Pop(WasmValueKind.I32, offset);
+                    Pop(WasmValueKind.I32, offset);
+                    if (rule == ValidationRule.ArrayInitData)
+                    {
+                        Pop(WasmValueKind.I32, offset);
+                        Pop(WasmValueType.ArrayReference(array, isNullable: true), offset);
+                    }
+                    else
+                    {
+                        stack.Add(WasmValueType.ArrayReference(array, isNullable: false));
+                    }
                     break;
                 case ValidationRule.ArrayNewFixed:
                     var count = instruction.SecondaryIndex;

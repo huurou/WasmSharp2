@@ -256,6 +256,11 @@ internal enum StackEffectKind
     ArrayNewFixed,
 
     /// <summary>
+    /// データ内のバイト位置と要素数を取り除き、非nullの配列参照を積む
+    /// </summary>
+    ArrayNewData,
+
+    /// <summary>
     /// 配列参照と添字を取り除き、要素の値を積む
     /// </summary>
     ArrayGet,
@@ -269,6 +274,11 @@ internal enum StackEffectKind
     /// 配列参照を取り除き、要素数をi32として積む
     /// </summary>
     ArrayLen,
+
+    /// <summary>
+    /// 配列参照、書き込み先の添字、データ内のバイト位置、要素数を取り除く
+    /// </summary>
+    ArrayInitData,
 
     /// <summary>
     /// 最上位の参照を非nullに絞り込む

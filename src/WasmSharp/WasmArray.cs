@@ -33,6 +33,31 @@ internal sealed class WasmArray
         return WasmValue.FromArray(array);
     }
 
+    internal static WasmValue CreateFromData(WasmArrayType type, ReadOnlySpan<byte> bytes)
+    {
+        var array = new WasmArray(type, bytes.Length / type.ElementType.DataByteWidth);
+        array.InitializeFromData(0, bytes);
+        return WasmValue.FromArray(array);
+    }
+
+    internal bool ContainsRange(uint start, uint length)
+    {
+        return (ulong)start + length <= (uint)Length;
+    }
+
+    /// <summary>
+    /// 呼び出し元で範囲を確認した配列要素に、バイト列から読み取った値を順に書き込みます。
+    /// </summary>
+    internal void InitializeFromData(int destination, ReadOnlySpan<byte> bytes)
+    {
+        var element = Type.ElementType;
+        var width = element.DataByteWidth;
+        for (var offset = 0; offset < bytes.Length; offset += width)
+        {
+            _elements[destination++] = element.ReadLittleEndian(bytes.Slice(offset, width));
+        }
+    }
+
     /// <summary>
     /// 型と可変性を検証済みの要素に書き込みます。添字が範囲外なら配列を変更せずfalseを返します。
     /// </summary>

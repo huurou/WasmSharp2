@@ -256,6 +256,11 @@ internal enum ValidationRule
     ArrayNewFixed,
 
     /// <summary>
+    /// データセグメントと配列要素の格納型を検証し、非nullの配列参照を積む
+    /// </summary>
+    ArrayNewData,
+
+    /// <summary>
     /// 詰め込み型でない配列の参照とi32の添字を検証する
     /// </summary>
     ArrayGet,
@@ -274,6 +279,11 @@ internal enum ValidationRule
     /// nullを許す配列参照を受け取り、要素数をi32として積む
     /// </summary>
     ArrayLen,
+
+    /// <summary>
+    /// データセグメントから可変配列の指定範囲に書き込める型であることを検証する
+    /// </summary>
+    ArrayInitData,
 
     /// <summary>
     /// 参照型の入力を検証し、同じヒープ型の非null参照を積む
