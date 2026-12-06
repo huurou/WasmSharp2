@@ -6,12 +6,15 @@ namespace WasmSharp.Tests;
 internal partial class WasmModule_DecodeTests
 {
     [Test]
+    [Arguments(WasmSpecVersion.Core2, "015E7801", "malformed function type", 11L)]
+    [Arguments(WasmSpecVersion.Core3, "015E4000", "malformed storage type: 配列要素", 12L)]
+    [Arguments(WasmSpecVersion.Core3, "015E7802", "malformed mutability: 配列要素", 13L)]
     [Arguments(WasmSpecVersion.Core2, "014E01600000", "malformed function type", 11L)]
     [Arguments(WasmSpecVersion.Core2, "014F00600000", "malformed function type", 11L)]
     [Arguments(WasmSpecVersion.Core2, "015000600000", "malformed function type", 11L)]
     [Arguments(WasmSpecVersion.Core3, "014F005000600000", "malformed definition type", 13L)]
     [Arguments(WasmSpecVersion.Core3, "014E014E00", "malformed definition type", 13L)]
-    public async Task 仕様上許可されない位置に型宣言がある_Decodeが該当する型の位置を報告する(
+    public async Task 選択した仕様で型宣言の符号化が不正である_Decodeが該当箇所の位置を報告する(
         WasmSpecVersion version,
         string section,
         string diagnostic,

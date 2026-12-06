@@ -26,8 +26,6 @@ internal partial class WasmModule_InspectImportsTests
     }
 
     [Test]
-    [Arguments("50005E7F00", "aggregate type", 13L)]
-    [Arguments("5E7F00", "aggregate type", 11L)]
     [Arguments("60016900", "heap type", 13L)] // exn
     [Arguments("60017400", "heap type", 13L)] // noexn
     public async Task 型セクションに未対応の型がある_import調査が機能名と該当する型の位置を返す(
@@ -52,6 +50,37 @@ internal partial class WasmModule_InspectImportsTests
             await Assert
                 .That(failure.Location)
                 .IsEqualTo(new WasmFailureLocation(WasmProcessingStage.Decode, offset, null, 1));
+        }
+    }
+
+    [Test]
+    [Arguments("5E7801", WasmPackedType.I8, true)]
+    [Arguments("50005E7700", WasmPackedType.I16, false)]
+    public async Task 関数importの引数が詰め込み型の配列である_要求型から要素の格納型と可変性を読み取れる(
+        string declaration,
+        WasmPackedType packed,
+        bool isMutable
+    )
+    {
+        // Arrange
+        var binary = HostLinkingModuleBinary.Create(
+            HostLinkingModuleBinary.Section(1, [2, .. Convert.FromHexString(declaration), 0x60, 1, 0x63, 0, 0]),
+            HostLinkingModuleBinary.Imports(("env", "consume", 0, [1]))
+        );
+
+        // Act
+        var import = (WasmImportInfo.Function)WasmModule.InspectImports(binary, WasmSpecVersion.Core3).Imports.Single();
+
+        // Assert
+        var parameter = import.Type.ParameterTypes.Single();
+        var array = parameter.ArrayType!;
+        using (Assert.Multiple())
+        {
+            await Assert.That(parameter.Kind).IsEqualTo(WasmValueKind.ArrayRef);
+            await Assert.That(parameter).IsEqualTo(WasmValueType.ArrayReference(array, true));
+            await Assert.That(array.ElementType.ValueType).IsEqualTo((WasmValueType)WasmValueKind.I32);
+            await Assert.That(array.ElementType.PackedType).IsEqualTo(packed);
+            await Assert.That(array.ElementType.IsMutable).IsEqualTo(isMutable);
         }
     }
 

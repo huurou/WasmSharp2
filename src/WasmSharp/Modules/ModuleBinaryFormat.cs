@@ -348,7 +348,7 @@ internal static class ModuleBinaryFormat
             }
             if (form == -0x22)
             {
-                throw reader.Unsupported("aggregate type", (int)reader.InputEnd, offset);
+                return new TypeDeclaration(ReadField(ref reader, "配列要素"), isFinal, supertypes);
             }
         }
         if (form != -0x20)
@@ -373,30 +373,35 @@ internal static class ModuleBinaryFormat
         var fields = ImmutableArray.CreateBuilder<WasmFieldType>();
         do
         {
-            var offset = reader.Position;
-            var code = reader.ReadS7();
-            var packed = code switch
-            {
-                -0x08 => WasmPackedType.I8,
-                -0x09 => WasmPackedType.I16,
-                _ => WasmPackedType.None,
-            };
-            WasmValueType valueType = WasmValueKind.I32;
-            if (packed == WasmPackedType.None)
-            {
-                try
-                {
-                    valueType = ReadValueType(ref reader, code, offset);
-                }
-                catch (WasmDecodeException)
-                {
-                    // 値型として読めない場合、参照実装は同じ位置を詰め込み型として検査する。
-                    throw reader.Error("malformed storage type: フィールドの格納型が不正です。", offset);
-                }
-            }
-            fields.Add(new WasmFieldType(valueType, ReadMutability(ref reader, "フィールド"), packed));
+            fields.Add(ReadField(ref reader, "フィールド"));
         } while (fields.Count < count);
         return fields.DrainToImmutable();
+    }
+
+    private static WasmFieldType ReadField(ref ModuleBinaryReader reader, string subject)
+    {
+        var offset = reader.Position;
+        var code = reader.ReadS7();
+        var packed = code switch
+        {
+            -0x08 => WasmPackedType.I8,
+            -0x09 => WasmPackedType.I16,
+            _ => WasmPackedType.None,
+        };
+        WasmValueType valueType = WasmValueKind.I32;
+        if (packed == WasmPackedType.None)
+        {
+            try
+            {
+                valueType = ReadValueType(ref reader, code, offset);
+            }
+            catch (WasmDecodeException)
+            {
+                // 値型として読めない場合、参照実装は同じ位置を詰め込み型として検査する。
+                throw reader.Error($"malformed storage type: {subject}の格納型が不正です。", offset);
+            }
+        }
+        return new WasmFieldType(valueType, ReadMutability(ref reader, subject), packed);
     }
 
     private static ImmutableArray<WasmValueType> ReadSupertypes(

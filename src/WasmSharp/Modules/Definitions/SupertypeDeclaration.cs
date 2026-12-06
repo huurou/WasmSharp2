@@ -34,18 +34,28 @@ internal readonly record struct SupertypeDeclaration(int TypeIndex, uint FirstIn
             case SupertypeError.Final:
                 throw Failure(
                     $"sub type {TypeIndex} has final super type {FirstIndex}",
-                    types[(int)FirstIndex] is WasmFunctionType
-                        ? "finalな関数型を継承できません。"
-                        : "finalな構造体型を継承できません。"
+                    types[(int)FirstIndex] switch
+                    {
+                        WasmFunctionType => "finalな関数型を継承できません。",
+                        WasmStructType => "finalな構造体型を継承できません。",
+                        WasmArrayType => "finalな配列型を継承できません。",
+                        _ => throw new InvalidOperationException(),
+                    }
                 );
             case SupertypeError.Structure:
                 throw Failure(
                     $"sub type {TypeIndex} does not match super type {FirstIndex}",
-                    types[TypeIndex] is WasmFunctionType
-                        ? "上位型は関数型で、引数の反変または結果の共変を満たす必要があります。"
-                        : "上位型には構造体型を指定し、そのすべてのフィールドを子の構造体の先頭に同じ順序で宣言します。"
-                            + "対応するフィールドの可変性と詰め込み型は一致させます。"
-                            + "不変フィールドには親と同じ値型かその部分型を、可変フィールドには親と同値の値型を使います。"
+                    types[TypeIndex] switch
+                    {
+                        WasmFunctionType => "上位型は関数型で、引数の反変または結果の共変を満たす必要があります。",
+                        WasmStructType =>
+                            "上位型には構造体型を指定し、そのすべてのフィールドを子の構造体の先頭に同じ順序で宣言します。"
+                                + "対応するフィールドの可変性と詰め込み型は一致させます。"
+                                + "不変フィールドには親と同じ値型かその部分型を、可変フィールドには親と同値の値型を使います。",
+                        WasmArrayType => "上位型には要素の可変性と詰め込み型が一致する配列型を指定します。"
+                            + "読み取り専用の要素には親と同じ値型かその部分型を、書き込み可能な要素には親と同値の値型を使います。",
+                        _ => throw new InvalidOperationException(),
+                    }
                 );
         }
     }

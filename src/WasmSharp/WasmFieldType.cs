@@ -1,12 +1,12 @@
 namespace WasmSharp;
 
 /// <summary>
-/// フィールドの格納型と可変性
+/// 構造体のフィールドまたは配列要素の格納型と可変性
 /// </summary>
 public readonly struct WasmFieldType
 {
     /// <summary>
-    /// 命令のオペランドに用いる値型 i8とi16のフィールドではi32を返す
+    /// 命令のオペランドに用いる値型 格納型がi8またはi16の場合はi32
     /// </summary>
     public WasmValueType ValueType { get; }
 
