@@ -360,7 +360,10 @@ internal static class ModuleDecoder
             {
                 if (
                     instructionSet.TryGetValue(instruction.Opcode, out var descriptor)
-                    && descriptor.Immediate is ImmediateKind.DataAndMemoryIndex or ImmediateKind.DataIndex
+                    && descriptor.Immediate
+                        is ImmediateKind.DataAndMemoryIndex
+                            or ImmediateKind.DataIndex
+                            or ImmediateKind.TypeAndDataIndex
                 )
                 {
                     throw reader.Error(

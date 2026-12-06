@@ -52,12 +52,15 @@ internal partial class WasmModule_DecodeTests
     }
 
     [Test]
-    [Arguments("FC0800000B")]
-    [Arguments("00FC0800000B")]
-    [Arguments("FC09000B")]
-    [Arguments("00FC09000B")]
+    [Arguments("FC0800000B", WasmSpecVersion.Core2)]
+    [Arguments("00FC0800000B", WasmSpecVersion.Core2)]
+    [Arguments("FC09000B", WasmSpecVersion.Core2)]
+    [Arguments("00FC09000B", WasmSpecVersion.Core2)]
+    [Arguments("00FB0900000B", WasmSpecVersion.Core3)]
+    [Arguments("00FB1200000B", WasmSpecVersion.Core3)]
     public async Task 到達性によらずコードがデータインデックスを使いデータ数宣言がない_両Decode入口が欠落を拒否する(
-        string instructions
+        string instructions,
+        WasmSpecVersion version
     )
     {
         // Arrange
@@ -75,11 +78,7 @@ internal partial class WasmModule_DecodeTests
 
                 // Act & Assert
                 var exception = await Assert
-                    .That(() =>
-                        useStream
-                            ? WasmModule.Decode(stream, WasmSpecVersion.Core2)
-                            : WasmModule.Decode(bytes, WasmSpecVersion.Core2)
-                    )
+                    .That(() => useStream ? WasmModule.Decode(stream, version) : WasmModule.Decode(bytes, version))
                     .ThrowsExactly<WasmDecodeException>();
                 using (Assert.Multiple())
                 {

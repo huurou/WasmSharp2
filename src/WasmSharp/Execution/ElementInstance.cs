@@ -34,7 +34,7 @@ internal sealed class ElementInstance(ReadOnlySpan<WasmValue> values)
     /// </summary>
     internal bool TryGetValues(uint source, uint length, out ReadOnlySpan<WasmValue> values)
     {
-        if ((ulong)source + length > Length)
+        if (!UnsignedRange.Fits(source, length, Length))
         {
             values = default;
             return false;

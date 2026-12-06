@@ -176,12 +176,12 @@ internal static class FunctionValidator
                 case ValidationRule.ArrayNew:
                 case ValidationRule.ArrayNewDefault:
                 case ValidationRule.ArrayNewFixed:
-                case ValidationRule.ArrayNewElem:
-                case ValidationRule.ArrayInitElem:
+                case ValidationRule.ArrayNewSegment:
+                case ValidationRule.ArrayInitSegment:
                 case ValidationRule.ArrayGet:
                 case ValidationRule.ArrayGetPacked:
                 case ValidationRule.ArraySet:
-                    ValidateArrayInstruction(instruction, descriptor.Validation);
+                    ValidateArrayInstruction(instruction, descriptor);
                     break;
 
                 case ValidationRule.ArrayLen:
@@ -711,8 +711,9 @@ internal static class FunctionValidator
             }
         }
 
-        void ValidateArrayInstruction(DecodedInstruction instruction, ValidationRule rule)
+        void ValidateArrayInstruction(DecodedInstruction instruction, InstructionDescriptor descriptor)
         {
+            var rule = descriptor.Validation;
             var offset = instruction.ByteOffset;
             var array = ArrayInstructionValidation.RequireType(
                 module.Types.AsSpan(),
@@ -747,16 +748,27 @@ internal static class FunctionValidator
                     }
                     stack.Add(WasmValueType.ArrayReference(array, isNullable: false));
                     break;
-                case ValidationRule.ArrayNewElem:
-                case ValidationRule.ArrayInitElem:
-                    var segmentType = GetElementType(instruction.SecondaryIndex, offset);
-                    if (!elementType.Accepts(segmentType))
+                case ValidationRule.ArrayNewSegment:
+                case ValidationRule.ArrayInitSegment:
+                    if (descriptor.Immediate == ImmediateKind.TypeAndDataIndex)
+                    {
+                        RequireDataSegment(instruction.SecondaryIndex, offset);
+                        if (array.ElementType.DataByteWidth == 0)
+                        {
+                            throw ValidationDiagnostics.ValidationFailure(
+                                "array type is not numeric or vector",
+                                "参照型の配列要素はデータセグメントから初期化できません。",
+                                new WasmFailureLocation(WasmProcessingStage.Validate, offset, moduleFunctionIndex, 10)
+                            );
+                        }
+                    }
+                    else if (!elementType.Accepts(GetElementType(instruction.SecondaryIndex, offset)))
                     {
                         throw CreateException("要素セグメントの参照型を配列の要素型に代入できません。", offset);
                     }
                     Pop(WasmValueKind.I32, offset);
                     Pop(WasmValueKind.I32, offset);
-                    if (rule == ValidationRule.ArrayNewElem)
+                    if (rule == ValidationRule.ArrayNewSegment)
                     {
                         stack.Add(WasmValueType.ArrayReference(array, isNullable: false));
                     }

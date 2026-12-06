@@ -102,6 +102,29 @@ internal static partial class Interpreter
         return default;
     }
 
+    private static WasmArray? PopArrayDestination(
+        InterpreterContext context,
+        uint offset,
+        uint length,
+        out WasmTrapReason reason
+    )
+    {
+        var reference = context.PopValue();
+        if (reference.IsNullReference)
+        {
+            reason = WasmTrapReason.NullArrayReference;
+            return null;
+        }
+        var array = reference.AsArray();
+        if (!array.ContainsRange(offset, length))
+        {
+            reason = WasmTrapReason.ArrayOutOfBounds;
+            return null;
+        }
+        reason = default;
+        return array;
+    }
+
     private static ExecutionResult ArrayTrap(InterpreterContext context, in Instruction instruction, WasmTrapReason reason)
     {
         return ExecutionResult.Trap(reason, context.CurrentFunction.FunctionIndex, instruction.ByteOffset);

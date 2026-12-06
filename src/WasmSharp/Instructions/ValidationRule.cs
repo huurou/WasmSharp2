@@ -256,9 +256,9 @@ internal enum ValidationRule
     ArrayNewFixed,
 
     /// <summary>
-    /// 要素セグメントの参照を配列に格納できることを検証する
+    /// セグメントの内容を配列要素に格納できることを検証し、非nullの配列参照を積む
     /// </summary>
-    ArrayNewElem,
+    ArrayNewSegment,
 
     /// <summary>
     /// 詰め込み型でない配列の参照とi32の添字を検証する
@@ -281,9 +281,9 @@ internal enum ValidationRule
     ArrayLen,
 
     /// <summary>
-    /// 配列が可変で、要素セグメントの参照を書き込めることを検証する
+    /// 配列が可変で、セグメントの内容を配列要素に書き込めることを検証する
     /// </summary>
-    ArrayInitElem,
+    ArrayInitSegment,
 
     /// <summary>
     /// 参照型の入力を検証し、同じヒープ型の非null参照を積む

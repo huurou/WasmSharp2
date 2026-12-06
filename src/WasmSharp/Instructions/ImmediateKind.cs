@@ -78,6 +78,11 @@ internal enum ImmediateKind
     DataAndMemoryIndex,
 
     /// <summary>
+    /// 配列の型番号にデータセグメントの番号が続くu32の組
+    /// </summary>
+    TypeAndDataIndex,
+
+    /// <summary>
     /// データインデックスを表すu32
     /// </summary>
     DataIndex,
