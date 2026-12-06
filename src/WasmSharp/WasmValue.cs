@@ -320,6 +320,16 @@ public readonly struct WasmValue
     }
 
     /// <summary>
+    /// 配列の参照先を不透明なCLRオブジェクトとして取得します。
+    /// </summary>
+    /// <returns>同じ配列を外部化したときにも得られる参照先</returns>
+    /// <exception cref="InvalidOperationException">値が非nullの配列参照でない場合</exception>
+    public object AsArrayRef()
+    {
+        return AsArray();
+    }
+
+    /// <summary>
     /// 関数への参照またはnullからfuncrefのvalueを構築する
     /// </summary>
     /// <param name="value">保持する関数への参照またはnull</param>
@@ -413,7 +423,7 @@ public readonly struct WasmValue
     /// <inheritdoc/>
     /// <remarks>
     /// i31参照は外部参照との変換を経た後も、保持する31ビットで等しさを判定する。
-    /// 構造体参照は同じ実体を指すときに等しく、フィールドの更新は等しさに影響しない。
+    /// 構造体や配列への参照は同じ実体を指すときに等しく、フィールドや要素の更新は等しさに影響しない。
     /// 外部参照の等しさは、ホストオブジェクトのEqualsに従う。
     /// </remarks>
     public override bool Equals(object? obj)
