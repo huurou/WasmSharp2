@@ -8,6 +8,45 @@ namespace WasmSharp.TestSuiteRunner.Tests;
 internal partial class RunnerCli_RunTests
 {
     [Test]
+    public async Task 生成した配列とその外部参照を返す_配列はarrayrefとeqrefに一致し同じ実体だけが同じtokenを持つ()
+    {
+        // Arrange
+        using var fixture = CorpusFixture.Create();
+        var module = ScriptExecutionFixture.Binary(
+            (1, [2, 0x5E, 0x7F, 0, 0x60, 0, 2, 0x6A, 0x6F]),
+            (3, [1, 1]),
+            (7, [1, .. ScriptExecutionFixture.Name("pair"), 0, 0]),
+            // array.new_fixedで生成した配列をlocalに保存し、2個目の結果だけをextern.convert_anyで外部化する。
+            (10, [1, 14, 1, 1, 0x6A, 0xFB, 8, 0, 0, 0x22, 0, 0x20, 0, 0xFB, 0x1B, 0x0B])
+        );
+        fixture.ReplaceScriptA(
+            """
+            {"type":"module","line":1,"filename":"a.0.wasm"},
+            {"type":"assert_return","line":2,"action":{"type":"invoke","field":"pair","args":[]},"expected":[{"type":"arrayref"},{"type":"externref"}]},
+            {"type":"assert_return","line":3,"action":{"type":"invoke","field":"pair","args":[]},"expected":[{"type":"eqref"},{"type":"externref"}]}
+            """,
+            module
+        );
+
+        // Act
+        var (_, cases) = RunAssertions(fixture, WasmSpecVersion.Core3);
+
+        // Assert
+        var first = new ValueRecord("arrayref") { IsNull = false, Token = 0 };
+        var second = new ValueRecord("arrayref") { IsNull = false, Token = 1 };
+        using (Assert.Multiple())
+        {
+            await Assert.That(cases.All(x => x.Outcome == CaseOutcome.Passed)).IsTrue();
+            await Assert
+                .That(cases.SelectMany(x => x.ActualValues))
+                .IsEquivalentTo(
+                    [first, first with { Type = "externref" }, second, second with { Type = "externref" }],
+                    CollectionOrdering.Matching
+                );
+        }
+    }
+
+    [Test]
     public async Task 同じ構造体と外部化した参照と別の構造体を返す_参照先の初出順に同じtokenを再利用する()
     {
         // Arrange
@@ -102,6 +141,7 @@ internal partial class RunnerCli_RunTests
     [Arguments("zero", "externref", true, "00000000")]
     [Arguments("zero", "refnull", false, "00000000")]
     [Arguments("zero", "structref", false, "00000000")]
+    [Arguments("zero", "arrayref", false, "00000000")]
     [Arguments("negative", "i31ref", true, "7fffffff")]
     [Arguments("null", "refnull", true, null)]
     [Arguments("null", "i31ref", false, null)]

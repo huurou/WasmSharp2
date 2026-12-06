@@ -176,6 +176,8 @@ internal static class FunctionValidator
                 case ValidationRule.ArrayNew:
                 case ValidationRule.ArrayNewDefault:
                 case ValidationRule.ArrayNewFixed:
+                case ValidationRule.ArrayNewElem:
+                case ValidationRule.ArrayInitElem:
                 case ValidationRule.ArrayGet:
                 case ValidationRule.ArrayGetPacked:
                 case ValidationRule.ArraySet:
@@ -740,6 +742,25 @@ internal static class FunctionValidator
                         Pop(elementType, offset);
                     }
                     stack.Add(WasmValueType.ArrayReference(array, isNullable: false));
+                    break;
+                case ValidationRule.ArrayNewElem:
+                case ValidationRule.ArrayInitElem:
+                    var segmentType = GetElementType(instruction.SecondaryIndex, offset);
+                    if (!elementType.Accepts(segmentType))
+                    {
+                        throw CreateException("要素セグメントの参照型を配列の要素型に代入できません。", offset);
+                    }
+                    Pop(WasmValueKind.I32, offset);
+                    Pop(WasmValueKind.I32, offset);
+                    if (rule == ValidationRule.ArrayNewElem)
+                    {
+                        stack.Add(WasmValueType.ArrayReference(array, isNullable: false));
+                    }
+                    else
+                    {
+                        Pop(WasmValueKind.I32, offset);
+                        Pop(WasmValueType.ArrayReference(array, isNullable: true), offset);
+                    }
                     break;
                 case ValidationRule.ArrayGet:
                 case ValidationRule.ArrayGetPacked:

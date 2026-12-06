@@ -51,7 +51,7 @@ internal static class ArrayInstructionValidation
                 Location()
             );
         }
-        if (rule is ValidationRule.ArraySet or ValidationRule.ArrayFill)
+        if (rule is ValidationRule.ArraySet or ValidationRule.ArrayFill or ValidationRule.ArrayInitElem)
         {
             RequireMutable(type, byteOffset, functionIndex);
         }

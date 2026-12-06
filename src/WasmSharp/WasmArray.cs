@@ -78,6 +78,14 @@ internal sealed class WasmArray
         return true;
     }
 
+    /// <summary>
+    /// 型と書き込み範囲を確認した可変配列に、参照を順に格納します。
+    /// </summary>
+    internal void WriteReferences(uint offset, ReadOnlySpan<WasmValue> values)
+    {
+        values.CopyTo(_elements.AsSpan((int)offset));
+    }
+
     internal bool TryGet(uint index, bool signed, out WasmValue value)
     {
         if (index >= (uint)Length)
