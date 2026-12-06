@@ -52,7 +52,7 @@ internal static class ArrayInstructionValidation
                 Location()
             );
         }
-        if (rule == ValidationRule.ArraySet && !type.ElementType.IsMutable)
+        if (!type.ElementType.IsMutable && rule is ValidationRule.ArraySet or ValidationRule.ArrayInitElem)
         {
             throw ValidationDiagnostics.ValidationFailure(
                 "array is immutable",

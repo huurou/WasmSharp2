@@ -26,13 +26,22 @@ internal sealed class ElementInstance(ReadOnlySpan<WasmValue> values)
     /// <returns>転送に成功した場合はtrue いずれかの範囲が無効な場合はtableを変更せずfalse</returns>
     internal bool TryInitialize(WasmTable table, ulong destination, uint source, uint length)
     {
-        // 全範囲が配列に収まることを確かめてから、Span用のintへ変換する。
-        if ((ulong)source + length > (ulong)_values.Length)
+        return TryGetValues(source, length, out var values) && table.TryWrite(destination, values);
+    }
+
+    /// <summary>
+    /// 指定範囲が現在の要素セグメントに収まる場合、その範囲の評価済み参照を返します。
+    /// </summary>
+    internal bool TryGetValues(uint source, uint length, out ReadOnlySpan<WasmValue> values)
+    {
+        if ((ulong)source + length > Length)
         {
+            values = default;
             return false;
         }
 
-        return table.TryWrite(destination, _values.AsSpan((int)source, (int)length));
+        values = _values.AsSpan((int)source, (int)length);
+        return true;
     }
 
     /// <summary>
