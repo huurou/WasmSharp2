@@ -60,6 +60,32 @@ internal partial class WasmModule_InstantiateTests
     }
 
     [Test]
+    public async Task 配列でテーブルを初期化する_同じテーブルの要素は配列を共有し別のインスタンスでは共有しない()
+    {
+        // Arrange
+        var binary = HostLinkingModuleBinary.Create(
+            HostLinkingModuleBinary.Section(1, [1, 0x5E, 0x7F, 0]),
+            // (table 2 (ref 0) (array.new_fixed 0 0))
+            HostLinkingModuleBinary.Section(4, [1, 0x40, 0, 0x64, 0, 0, 2, 0xFB, 8, 0, 0, 0x0B]),
+            HostLinkingModuleBinary.Exports(("items", 1, 0))
+        );
+        var module = WasmModule.Decode(binary, WasmSpecVersion.Core3).Validate();
+        var context = new WasmExecutionContext();
+
+        // Act
+        var first = module.Instantiate(context, []).GetTable("items");
+        var second = module.Instantiate(context, []).GetTable("items");
+
+        // Assert
+        var initial = first[0].AsArrayRef();
+        using (Assert.Multiple())
+        {
+            await Assert.That(first[1].AsArrayRef()).IsSameReferenceAs(initial);
+            await Assert.That(second[0].AsArrayRef()).IsNotSameReferenceAs(initial);
+        }
+    }
+
+    [Test]
     public async Task 同じ要素セグメントの初期化式を再評価する_一方の配列を書き換えてももう一方は既定値を保つ()
     {
         // Arrange
