@@ -105,6 +105,7 @@ internal static class ValueCodec
             WasmValueKind.AnyRef => "anyref",
             WasmValueKind.I31Ref => "i31ref",
             WasmValueKind.StructRef => "structref",
+            WasmValueKind.ArrayRef => "arrayref",
             _ => throw new ArgumentOutOfRangeException(nameof(kind)),
         };
     }
@@ -280,6 +281,7 @@ internal static class ValueCodec
             WasmValueKind.AnyRef => value.AsHostRef(),
             WasmValueKind.I31Ref => null,
             WasmValueKind.StructRef => value.AsStructRef(),
+            WasmValueKind.ArrayRef => value.AsArrayRef(),
             _ => throw new ArgumentOutOfRangeException(nameof(value)),
         };
     }
