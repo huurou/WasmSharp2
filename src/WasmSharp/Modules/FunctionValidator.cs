@@ -181,6 +181,8 @@ internal static class FunctionValidator
                 case ValidationRule.ArrayGet:
                 case ValidationRule.ArrayGetPacked:
                 case ValidationRule.ArraySet:
+                case ValidationRule.ArrayFill:
+                case ValidationRule.ArrayCopy:
                     ValidateArrayInstruction(instruction, descriptor);
                     break;
 
@@ -715,14 +717,7 @@ internal static class FunctionValidator
         {
             var rule = descriptor.Validation;
             var offset = instruction.ByteOffset;
-            var array = ArrayInstructionValidation.RequireType(
-                module.Types.AsSpan(),
-                instruction.Index,
-                rule,
-                offset,
-                10,
-                moduleFunctionIndex
-            );
+            var array = RequireArrayType(instruction.Index);
             var elementType = array.ElementType.ValueType;
             switch (rule)
             {
@@ -775,21 +770,48 @@ internal static class FunctionValidator
                     }
                     else
                     {
-                        Pop(WasmValueKind.I32, offset);
-                        Pop(WasmValueType.ArrayReference(array, isNullable: true), offset);
+                        PopArrayAndIndex(array);
                     }
                     break;
                 case ValidationRule.ArrayGet:
                 case ValidationRule.ArrayGetPacked:
-                    Pop(WasmValueKind.I32, offset);
-                    Pop(WasmValueType.ArrayReference(array, isNullable: true), offset);
+                    PopArrayAndIndex(array);
                     stack.Add(elementType);
                     break;
                 case ValidationRule.ArraySet:
+                case ValidationRule.ArrayFill:
+                    if (rule == ValidationRule.ArrayFill)
+                    {
+                        Pop(WasmValueKind.I32, offset);
+                    }
                     Pop(elementType, offset);
-                    Pop(WasmValueKind.I32, offset);
-                    Pop(WasmValueType.ArrayReference(array, isNullable: true), offset);
+                    PopArrayAndIndex(array);
                     break;
+                case ValidationRule.ArrayCopy:
+                    var source = RequireArrayType(instruction.SecondaryIndex);
+                    ArrayInstructionValidation.RequireCopyTypes(array, source, offset, 10, moduleFunctionIndex);
+                    Pop(WasmValueKind.I32, offset);
+                    PopArrayAndIndex(source);
+                    PopArrayAndIndex(array);
+                    break;
+            }
+
+            WasmArrayType RequireArrayType(uint index)
+            {
+                return ArrayInstructionValidation.RequireType(
+                    module.Types.AsSpan(),
+                    index,
+                    rule,
+                    offset,
+                    10,
+                    moduleFunctionIndex
+                );
+            }
+
+            void PopArrayAndIndex(WasmArrayType type)
+            {
+                Pop(WasmValueKind.I32, offset);
+                Pop(WasmValueType.ArrayReference(type, isNullable: true), offset);
             }
         }
 

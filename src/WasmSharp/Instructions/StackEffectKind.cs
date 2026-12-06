@@ -276,6 +276,16 @@ internal enum StackEffectKind
     ArrayLen,
 
     /// <summary>
+    /// 配列参照、開始位置、書き込む値、要素数を消費するスタック効果
+    /// </summary>
+    ArrayFill,
+
+    /// <summary>
+    /// コピー先とコピー元の配列参照と開始位置、およびコピーする要素数を消費するスタック効果
+    /// </summary>
+    ArrayCopy,
+
+    /// <summary>
     /// 配列参照、書き込み先の添字、セグメント内の開始位置、要素数を取り除く
     /// </summary>
     ArrayInitSegment,

@@ -219,8 +219,26 @@ namespace WasmSharp.Instructions;
     ValidationRule.ArrayLen,
     nameof(Interpreter.ArrayLen)
 )]
-[Instruction(Core3, 0xFB, 0x10, "array.fill")]
-[Instruction(Core3, 0xFB, 0x11, "array.copy")]
+[Instruction(
+    Core3,
+    0xFB,
+    0x10,
+    "array.fill",
+    ImmediateKind.Index,
+    StackEffectKind.ArrayFill,
+    ValidationRule.ArrayFill,
+    nameof(Interpreter.ArrayFill)
+)]
+[Instruction(
+    Core3,
+    0xFB,
+    0x11,
+    "array.copy",
+    ImmediateKind.IndexPair,
+    StackEffectKind.ArrayCopy,
+    ValidationRule.ArrayCopy,
+    nameof(Interpreter.ArrayCopy)
+)]
 [Instruction(
     Core3,
     0xFB,

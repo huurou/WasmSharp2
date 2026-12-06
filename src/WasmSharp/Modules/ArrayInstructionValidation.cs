@@ -52,19 +52,60 @@ internal static class ArrayInstructionValidation
                 Location()
             );
         }
-        if (!type.ElementType.IsMutable && rule is ValidationRule.ArraySet or ValidationRule.ArrayInitSegment)
+        if (rule is ValidationRule.ArraySet or ValidationRule.ArrayFill or ValidationRule.ArrayInitSegment)
         {
-            throw ValidationDiagnostics.ValidationFailure(
-                "array is immutable",
-                "この配列の要素は変更できません。",
-                Location()
-            );
+            RequireMutable(type, byteOffset, sectionId, functionIndex);
         }
         return type;
 
         WasmFailureLocation Location()
         {
-            return new WasmFailureLocation(WasmProcessingStage.Validate, byteOffset, functionIndex, sectionId);
+            return CreateLocation(byteOffset, sectionId, functionIndex);
         }
+    }
+
+    /// <summary>
+    /// コピー先が可変で、コピー元の要素を格納できることを検証します。
+    /// </summary>
+    internal static void RequireCopyTypes(
+        WasmArrayType destination,
+        WasmArrayType source,
+        long byteOffset,
+        byte sectionId,
+        uint functionIndex
+    )
+    {
+        RequireMutable(destination, byteOffset, sectionId, functionIndex);
+        var destinationElement = destination.ElementType;
+        var sourceElement = source.ElementType;
+        // i8、i16、i32はオペランドの型が同じなので、詰め込み型も照合する。
+        if (
+            destinationElement.PackedType != sourceElement.PackedType
+            || !destinationElement.ValueType.Accepts(sourceElement.ValueType)
+        )
+        {
+            throw ValidationDiagnostics.ValidationFailure(
+                "array types do not match",
+                "コピー元の要素をコピー先の格納型に代入できません。",
+                CreateLocation(byteOffset, sectionId, functionIndex)
+            );
+        }
+    }
+
+    private static void RequireMutable(WasmArrayType type, long byteOffset, byte sectionId, uint? functionIndex)
+    {
+        if (!type.ElementType.IsMutable)
+        {
+            throw ValidationDiagnostics.ValidationFailure(
+                "array is immutable",
+                "この配列の要素は変更できません。",
+                CreateLocation(byteOffset, sectionId, functionIndex)
+            );
+        }
+    }
+
+    private static WasmFailureLocation CreateLocation(long byteOffset, byte sectionId, uint? functionIndex)
+    {
+        return new WasmFailureLocation(WasmProcessingStage.Validate, byteOffset, functionIndex, sectionId);
     }
 }
