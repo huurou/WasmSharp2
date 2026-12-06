@@ -124,7 +124,7 @@ internal partial class WasmFunction_InvokeTests
     [Test]
     [Arguments(false, 9)]
     [Arguments(true, 0)]
-    public async Task ArrayDataでデータセグメントの末尾を指定する_破棄後を含めて長さ0だけを取り込める(bool drop, int end)
+    public async Task データセグメントの末尾から長さ0で取り込む_破棄後も配列の生成と初期化に成功する(bool drop, int end)
     {
         // Arrange
         var context = new WasmExecutionContext();
@@ -138,7 +138,6 @@ internal partial class WasmFunction_InvokeTests
         }
         var source = WasmValue.FromI32(end);
         var zero = WasmValue.FromI32(0);
-        var one = WasmValue.FromI32(1);
 
         // Act
         var empty = create.Invoke(context, [source, zero]).Values.Single();
@@ -150,13 +149,40 @@ internal partial class WasmFunction_InvokeTests
             await Assert.That(ReadArrayDataElements(context, instance, empty)).IsEmpty();
             await Assert.That(result.Values.IsEmpty).IsTrue();
         }
+    }
+
+    [Test]
+    [Arguments(false, 9, 1)]
+    [Arguments(true, 0, 1)]
+    [Arguments(true, 1, 0)]
+    public async Task データセグメントの読み取り範囲が末尾を超える_配列の生成と初期化がともにtrapする(
+        bool drop,
+        int start,
+        int length
+    )
+    {
+        // Arrange
+        var context = new WasmExecutionContext();
+        var instance = CreateArrayDataInstance(context);
+        var create = instance.GetFunction("new");
+        var init = instance.GetFunction("init");
+        var zero = WasmValue.FromI32(0);
+        var array = create.Invoke(context, [zero, WasmValue.FromI32(1)]).Values.Single();
+        if (drop)
+        {
+            instance.GetFunction("drop").Invoke(context, []);
+        }
+        var source = WasmValue.FromI32(start);
+        var count = WasmValue.FromI32(length);
 
         // Act & Assert
         using (Assert.Multiple())
         {
-            var newError = await Assert.That(() => create.Invoke(context, [source, one])).ThrowsExactly<WasmTrapException>();
+            var newError = await Assert
+                .That(() => create.Invoke(context, [source, count]))
+                .ThrowsExactly<WasmTrapException>();
             var initError = await Assert
-                .That(() => init.Invoke(context, [array, zero, source, one]))
+                .That(() => init.Invoke(context, [array, zero, source, count]))
                 .ThrowsExactly<WasmTrapException>();
             await Assert.That(newError?.Reason).IsEqualTo(WasmTrapReason.MemoryOutOfBounds);
             await Assert.That(initError?.Reason).IsEqualTo(WasmTrapReason.MemoryOutOfBounds);

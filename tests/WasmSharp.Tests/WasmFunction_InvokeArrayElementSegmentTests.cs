@@ -140,7 +140,7 @@ internal partial class WasmFunction_InvokeTests
     }
 
     [Test]
-    public async Task ElemDrop後にArrayNewElemとArrayInitElemを使う_先頭からの長さ0の転送だけが成功する()
+    public async Task 破棄した要素セグメントの先頭から長さ0で取り込む_空配列を生成し初期化先の要素は変わらない()
     {
         // Arrange
         var context = new WasmExecutionContext();
@@ -163,20 +163,38 @@ internal partial class WasmFunction_InvokeTests
             await Assert.That(instance.GetFunction("len").Invoke(context, [empty]).Values.Single().AsI32()).IsEqualTo(0);
             await Assert.That(get.Invoke(context, [array, zero]).Values.Single().AsFuncRef()).IsSameReferenceAs(get);
         }
+    }
+
+    [Test]
+    [Arguments(0, 1)]
+    [Arguments(1, 0)]
+    public async Task 破棄した要素セグメントの読み取り範囲が末尾を超える_配列の生成と初期化がともにtrapする(
+        int start,
+        int length
+    )
+    {
+        // Arrange
+        var context = new WasmExecutionContext();
+        var instance = CreateArrayElementInstance(context, expressions: false);
+        var create = instance.GetFunction("new");
+        var init = instance.GetFunction("init");
+        var zero = WasmValue.FromI32(0);
+        var array = create.Invoke(context, [zero, WasmValue.FromI32(1)]).Values.Single();
+        instance.GetFunction("drop").Invoke(context, []);
+        var source = WasmValue.FromI32(start);
+        var count = WasmValue.FromI32(length);
 
         // Act & Assert
         using (Assert.Multiple())
         {
-            var newError = await Assert.That(() => create.Invoke(context, [zero, one])).ThrowsExactly<WasmTrapException>();
-            var initError = await Assert
-                .That(() => init.Invoke(context, [array, zero, zero, one]))
+            var newError = await Assert
+                .That(() => create.Invoke(context, [source, count]))
                 .ThrowsExactly<WasmTrapException>();
-            var offsetError = await Assert
-                .That(() => create.Invoke(context, [one, zero]))
+            var initError = await Assert
+                .That(() => init.Invoke(context, [array, zero, source, count]))
                 .ThrowsExactly<WasmTrapException>();
             await Assert.That(newError?.Reason).IsEqualTo(WasmTrapReason.TableOutOfBounds);
             await Assert.That(initError?.Reason).IsEqualTo(WasmTrapReason.TableOutOfBounds);
-            await Assert.That(offsetError?.Reason).IsEqualTo(WasmTrapReason.TableOutOfBounds);
         }
     }
 

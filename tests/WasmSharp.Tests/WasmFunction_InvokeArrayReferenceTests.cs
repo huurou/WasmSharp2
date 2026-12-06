@@ -22,7 +22,7 @@ internal partial class WasmFunction_InvokeTests
         byte? sourceType,
         byte targetType,
         bool nullable,
-        bool matches
+        bool expectedMatch
     )
     {
         // Arrange
@@ -41,7 +41,7 @@ internal partial class WasmFunction_InvokeTests
 
         // Act
         var result = test.Invoke(context, [value]).Values.Single().AsI32();
-        if (matches)
+        if (expectedMatch)
         {
             var castValue = cast.Invoke(context, [value]).Values.Single();
 

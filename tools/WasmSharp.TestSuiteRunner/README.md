@@ -145,6 +145,8 @@ Core 2.0では147入力・53,907件を実行し、52,830件が成立、1,077件�
 
 [GC配列(#16)](https://github.com/huurou/WasmSharp2/issues/16)の着手前(`fcbf75f`)と実装後(`8a88929`)を版別に比較しました。Core 2.0用とCore 3.0用の固定manifestは別々です。各版では着手前後で同じmanifestを使いました。[受入条件(#104)](https://github.com/huurou/WasmSharp2/issues/104)
 
+セグメント転送と型検証の変更を含む`697bdc8`でも、各版の同じmanifestで再実行しました。`fcbf75f`と比べてCore 2.0は診断を含む全件の記録が一致し、Core 3.0は配列の234件と構造体・配列を併用する267件が新たに成立しました。両版とも回帰・欠落はありませんでした。
+
 | 版 | `profile.id` | この比較に使ったmanifestのSHA-256 |
 | --- | --- | --- |
 | Core 2.0 | `core2` | `a8ffe33878083e86aa65bcdee95660b264f28510a9be89282444adb1c20a30fb` |

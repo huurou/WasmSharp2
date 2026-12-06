@@ -27,6 +27,33 @@ internal partial class WasmFunction_InvokeTests
     }
 
     [Test]
+    public async Task 関数内で生成する配列の要素数が保持上限を超える_命令位置を報告し同じコンテキストで次の呼び出しが成功する()
+    {
+        // Arrange
+        var binary = ReferenceControlModule.CreateBinary(
+            [2, 0x5E, 0x7F, 0, 0x60, 1, 0x7F, 1, 0x7F],
+            [0x20, 0, 0xFB, 7, 0, 0xFB, 15], // local.get 0; array.new_default 0; array.len
+            typeIndex: 1
+        );
+        var context = new WasmExecutionContext();
+        var function = WasmModule.Decode(binary, WasmSpecVersion.Core3).Validate().Instantiate(context, []).GetFunction("f");
+        var offset = Array.IndexOf(binary, (byte)0xFB);
+
+        // Act & Assert
+        var error = await Assert
+            .That(() => function.Invoke(context, [WasmValue.FromI32(-1)]))
+            .ThrowsExactly<WasmImplementationLimitException>();
+        var next = function.Invoke(context, [WasmValue.FromI32(1)]);
+        using (Assert.Multiple())
+        {
+            await Assert.That(error!.Reason).IsEqualTo(WasmImplementationLimitReason.CollectionSize);
+            await Assert.That(error.Limit).IsEqualTo(Array.MaxLength);
+            await Assert.That(error.Location).IsEqualTo(new WasmFailureLocation(WasmProcessingStage.Invoke, offset, 0));
+            await Assert.That(next.Values.Single().AsI32()).IsEqualTo(1);
+        }
+    }
+
+    [Test]
     public async Task 指定した参照を不変のGC配列に格納する_先頭と末尾から同じ参照を読み取れる()
     {
         // Arrange

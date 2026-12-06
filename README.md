@@ -30,6 +30,8 @@ object? value = table[0UL].AsExternRef();
 
 Issue #11の受け入れ時に固定Core 3.0スイート65,193件のうち62,317件が成立しました。64ビットテーブルを直接扱う315件と、同じモジュールの32ビットテーブルを使う56件はすべて成立しました。Core 3.0・Core 2.0ともに、それまで成立していた公式ケースの回帰・欠落は0件でした。[公式ケースと回帰比較の内訳（#72）](https://github.com/huurou/WasmSharp2/issues/72)
 
+Core 3.0の`array.new`と`array.new_default`で要素数が`Array.MaxLength`を超えると、配列を確保する前に`WasmImplementationLimitException`が発生します。これは配列1個の要素数の上限で、使用メモリ量を制限するものではありません。上限以内でも、領域を確保できなければ`OutOfMemoryException`が発生します。
+
 両版の公式テストは、版ごとの仕様サブモジュールから取得し、同じ`wasm-tools 1.263.0`で変換します。[固定入力と変換器の取得手順](thirdParties/README.md)・[ランナーの操作ガイド](tools/WasmSharp.TestSuiteRunner/README.md)
 
 ## 開発環境のセットアップ

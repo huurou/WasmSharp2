@@ -1,4 +1,6 @@
+using System.Buffers.Binary;
 using WasmSharp.Exceptions;
+using WasmSharp.Execution;
 
 namespace WasmSharp;
 
@@ -87,8 +89,23 @@ internal sealed class WasmArray
         var width = element.DataByteWidth;
         for (var offset = 0; offset < bytes.Length; offset += width)
         {
-            _elements[destination++] = element.ReadLittleEndian(bytes.Slice(offset, width));
+            _elements[destination++] = ReadDataElement(element.ValueType.Kind, bytes.Slice(offset, width));
         }
+    }
+
+    private static WasmValue ReadDataElement(WasmValueKind kind, ReadOnlySpan<byte> bytes)
+    {
+        return (kind, bytes.Length) switch
+        {
+            (WasmValueKind.I32, 1) => WasmValue.FromI32(bytes[0]),
+            (WasmValueKind.I32, 2) => WasmValue.FromI32(BinaryPrimitives.ReadUInt16LittleEndian(bytes)),
+            (WasmValueKind.I32, _) => WasmValue.FromI32(BinaryPrimitives.ReadInt32LittleEndian(bytes)),
+            (WasmValueKind.I64, _) => WasmValue.FromI64(BinaryPrimitives.ReadInt64LittleEndian(bytes)),
+            (WasmValueKind.F32, _) => WasmValue.FromF32Bits(BinaryPrimitives.ReadUInt32LittleEndian(bytes)),
+            (WasmValueKind.F64, _) => WasmValue.FromF64Bits(BinaryPrimitives.ReadUInt64LittleEndian(bytes)),
+            (WasmValueKind.V128, _) => SimdValue.FromLittleEndian(bytes).ToValue(),
+            _ => throw new InvalidOperationException("参照型の値はデータセグメントから読み取れません。"),
+        };
     }
 
     /// <summary>
