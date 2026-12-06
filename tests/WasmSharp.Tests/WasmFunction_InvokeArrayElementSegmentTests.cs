@@ -30,6 +30,41 @@ internal partial class WasmFunction_InvokeTests
     }
 
     [Test]
+    public async Task ArrayNewElemとArrayInitElemで空配列の参照を取り込む_同じセグメント要素を選んだときだけ参照が等しい()
+    {
+        // Arrange
+        byte[] empty = [0xFB, 8, 0, 0, 0x0B]; // array.new_fixed 0 0
+        var binary = HostLinkingModuleBinary.Create(
+            HostLinkingModuleBinary.Section(1, [3, 0x5E, 0x7F, 0, 0x5E, 0x63, 0, 1, 0x60, 1, 0x7F, 1, 0x7F]),
+            HostLinkingModuleBinary.Functions(2),
+            // global 0は空配列への参照を書き込む長さ1の配列
+            HostLinkingModuleBinary.Section(6, [1, 0x64, 1, 0, 0x41, 1, 0xFB, 7, 1, 0x0B]),
+            HostLinkingModuleBinary.Exports(("same", 0, 0)),
+            // 2つの初期化式はそれぞれ新しい空配列を生成する。
+            HostLinkingModuleBinary.Section(9, [1, 5, 0x64, 0, 2, .. empty, .. empty]),
+            HostLinkingModuleBinary.Code(
+                (
+                    [],
+                    Convert.FromHexString(
+                        "2300410020004101FB130100" // array.init_elemで引数が指す要素をglobal 0の先頭に転記する。
+                            + "41004101FB0A01004100FB0B01" // array.new_elemでセグメントの先頭から取り込んだ参照を読む。
+                            + "23004100FB0B01D30B" // global 0の先頭の参照とref.eqで比較する。
+                    )
+                )
+            )
+        );
+        var context = new WasmExecutionContext();
+        var same = WasmModule.Decode(binary, WasmSpecVersion.Core3).Validate().Instantiate(context, []).GetFunction("same");
+
+        // Act
+        var first = same.Invoke(context, [WasmValue.FromI32(0)]).Values.Single().AsI32();
+        var second = same.Invoke(context, [WasmValue.FromI32(1)]).Values.Single().AsI32();
+
+        // Assert
+        await Assert.That((first, second)).IsEqualTo((1, 0));
+    }
+
+    [Test]
     public async Task ArrayInitElemで配列の一部を初期化する_指定範囲だけがセグメント内のnullと関数を指す()
     {
         // Arrange
