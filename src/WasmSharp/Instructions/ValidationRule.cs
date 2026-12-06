@@ -276,6 +276,16 @@ internal enum ValidationRule
     ArrayLen,
 
     /// <summary>
+    /// 配列の可変性と、参照・開始位置・書き込む値・要素数の型の検証
+    /// </summary>
+    ArrayFill,
+
+    /// <summary>
+    /// コピー先の可変性、配列間の格納型の適合、オペランドの型の検証
+    /// </summary>
+    ArrayCopy,
+
+    /// <summary>
     /// 参照型の入力を検証し、同じヒープ型の非null参照を積む
     /// </summary>
     RefAsNonNull,

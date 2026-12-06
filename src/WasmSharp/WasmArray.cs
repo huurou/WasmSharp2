@@ -46,6 +46,38 @@ internal sealed class WasmArray
         return true;
     }
 
+    internal bool ContainsRange(uint offset, uint length)
+    {
+        return (ulong)offset + length <= (uint)Length;
+    }
+
+    /// <summary>
+    /// 型と可変性を検証済みの配列で、指定範囲を同じ値で埋めます。
+    /// </summary>
+    internal bool TryFill(uint destination, WasmValue value, uint length)
+    {
+        if (!ContainsRange(destination, length))
+        {
+            return false;
+        }
+        _elements.AsSpan((int)destination, (int)length).Fill(Type.ElementType.Pack(value));
+        return true;
+    }
+
+    /// <summary>
+    /// 格納型の適合とコピー先の可変性を検証済みの配列間で、指定範囲をコピーします。
+    /// 同じ配列内で範囲が重なる場合も、コピー前の値を転記します。
+    /// </summary>
+    internal bool TryCopy(WasmArray source, uint destination, uint sourceOffset, uint length)
+    {
+        if (!ContainsRange(destination, length) || !source.ContainsRange(sourceOffset, length))
+        {
+            return false;
+        }
+        source._elements.AsSpan((int)sourceOffset, (int)length).CopyTo(_elements.AsSpan((int)destination, (int)length));
+        return true;
+    }
+
     internal bool TryGet(uint index, bool signed, out WasmValue value)
     {
         if (index >= (uint)Length)

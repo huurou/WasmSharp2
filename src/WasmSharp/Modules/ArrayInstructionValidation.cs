@@ -51,19 +51,59 @@ internal static class ArrayInstructionValidation
                 Location()
             );
         }
-        if (rule == ValidationRule.ArraySet && !type.ElementType.IsMutable)
+        if (rule is ValidationRule.ArraySet or ValidationRule.ArrayFill)
         {
-            throw ValidationDiagnostics.ValidationFailure(
-                "array is immutable",
-                "この配列の要素は変更できません。",
-                Location()
-            );
+            RequireMutable(type, byteOffset, functionIndex);
         }
         return type;
 
         WasmFailureLocation Location()
         {
-            return new WasmFailureLocation(WasmProcessingStage.Validate, byteOffset, functionIndex, 10);
+            return CreateLocation(byteOffset, functionIndex);
         }
+    }
+
+    /// <summary>
+    /// コピー先が可変で、コピー元の要素を格納できることを検証します。
+    /// </summary>
+    internal static void RequireCopyTypes(
+        WasmArrayType destination,
+        WasmArrayType source,
+        long byteOffset,
+        uint functionIndex
+    )
+    {
+        RequireMutable(destination, byteOffset, functionIndex);
+        var destinationElement = destination.ElementType;
+        var sourceElement = source.ElementType;
+        // i8、i16、i32はオペランドの型が同じなので、詰め込み型も照合する。
+        if (
+            destinationElement.PackedType != sourceElement.PackedType
+            || !destinationElement.ValueType.Accepts(sourceElement.ValueType)
+        )
+        {
+            throw ValidationDiagnostics.ValidationFailure(
+                "array types do not match",
+                "コピー元の要素をコピー先の格納型に代入できません。",
+                CreateLocation(byteOffset, functionIndex)
+            );
+        }
+    }
+
+    private static void RequireMutable(WasmArrayType type, long byteOffset, uint functionIndex)
+    {
+        if (!type.ElementType.IsMutable)
+        {
+            throw ValidationDiagnostics.ValidationFailure(
+                "array is immutable",
+                "この配列の要素は変更できません。",
+                CreateLocation(byteOffset, functionIndex)
+            );
+        }
+    }
+
+    private static WasmFailureLocation CreateLocation(long byteOffset, uint functionIndex)
+    {
+        return new WasmFailureLocation(WasmProcessingStage.Validate, byteOffset, functionIndex, 10);
     }
 }
