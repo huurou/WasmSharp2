@@ -720,6 +720,7 @@ internal static class FunctionValidator
                 instruction.Index,
                 rule,
                 offset,
+                10,
                 moduleFunctionIndex
             );
             var elementType = array.ElementType.ValueType;
