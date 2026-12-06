@@ -150,7 +150,16 @@ namespace WasmSharp.Instructions;
     nameof(Interpreter.ArrayNewFixed)
 )]
 [Instruction(Core3, 0xFB, 0x09, "array.new_data")]
-[Instruction(Core3, 0xFB, 0x0A, "array.new_elem")]
+[Instruction(
+    Core3,
+    0xFB,
+    0x0A,
+    "array.new_elem",
+    ImmediateKind.IndexPair,
+    StackEffectKind.ArrayNewElem,
+    ValidationRule.ArrayNewElem,
+    nameof(Interpreter.ArrayNewElem)
+)]
 [Instruction(
     Core3,
     0xFB,
@@ -204,7 +213,16 @@ namespace WasmSharp.Instructions;
 [Instruction(Core3, 0xFB, 0x10, "array.fill")]
 [Instruction(Core3, 0xFB, 0x11, "array.copy")]
 [Instruction(Core3, 0xFB, 0x12, "array.init_data")]
-[Instruction(Core3, 0xFB, 0x13, "array.init_elem")]
+[Instruction(
+    Core3,
+    0xFB,
+    0x13,
+    "array.init_elem",
+    ImmediateKind.IndexPair,
+    StackEffectKind.ArrayInitElem,
+    ValidationRule.ArrayInitElem,
+    nameof(Interpreter.ArrayInitElem)
+)]
 [Instruction(
     Core3,
     0xFB,
