@@ -46,24 +46,11 @@ internal sealed class WasmStruct
     /// </summary>
     internal void SetField(int index, WasmValue value)
     {
-        _fields[index] = Type.Fields[index].PackedType switch
-        {
-            WasmPackedType.I8 => WasmValue.FromI32(value.AsI32() & 0xFF),
-            WasmPackedType.I16 => WasmValue.FromI32(value.AsI32() & 0xFFFF),
-            _ => value,
-        };
+        _fields[index] = Type.Fields[index].Pack(value);
     }
 
     internal WasmValue GetField(int index, bool signed)
     {
-        var value = _fields[index];
-        if (!signed)
-        {
-            return value;
-        }
-
-        return Type.Fields[index].PackedType == WasmPackedType.I8
-            ? WasmValue.FromI32(unchecked((sbyte)value.AsI32()))
-            : WasmValue.FromI32(unchecked((short)value.AsI32()));
+        return Type.Fields[index].Unpack(_fields[index], signed);
     }
 }

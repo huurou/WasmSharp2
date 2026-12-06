@@ -151,7 +151,7 @@ internal partial class WasmModule_DecodeTests
 
     [Test]
     [Arguments("0A", "throw_ref")]
-    [Arguments("FB0F", "array.len")]
+    [Arguments("1200", "return_call")]
     [Arguments("FD8002", "i8x16.relaxed_swizzle")]
     public async Task Core3の関数本体に未対応の割当がある_その命令名を報告する(string opcode, string name)
     {

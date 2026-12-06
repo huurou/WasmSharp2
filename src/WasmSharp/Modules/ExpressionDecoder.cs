@@ -45,7 +45,17 @@ internal static class ExpressionDecoder
             }
 
             var immediateKind = descriptor.Immediate;
-            if (immediateKind == ImmediateKind.Unsupported)
+            // 定数式での配列生成は、関数内での生成と区別して未対応と報告する。
+            if (
+                immediateKind == ImmediateKind.Unsupported
+                || (
+                    reader.FunctionIndex is null
+                    && descriptor.Validation
+                        is ValidationRule.ArrayNew
+                            or ValidationRule.ArrayNewDefault
+                            or ValidationRule.ArrayNewFixed
+                )
+            )
             {
                 throw reader.Unsupported(descriptor.Name, inputLength, offset);
             }

@@ -147,6 +147,8 @@ internal static class ExecutionBoundary
             (WasmTrapReason.NullReference, _) => "null reference",
             (WasmTrapReason.NullI31Reference, _) => "null i31 reference",
             (WasmTrapReason.NullStructReference, _) => "null structure reference",
+            (WasmTrapReason.NullArrayReference, _) => "null array reference",
+            (WasmTrapReason.ArrayOutOfBounds, _) => "out of bounds array access",
             (WasmTrapReason.CastFailure, _) => "cast failure",
             _ => "Wasmの実行中にtrapが発生しました。",
         };
