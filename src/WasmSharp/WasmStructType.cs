@@ -32,7 +32,7 @@ public sealed class WasmStructType : WasmDefinedType
         for (var index = 0; index < fields.Length; index++)
         {
             var field = fields[index];
-            isDefaultable &= field.ValueType is not { IsReference: true, IsNullable: false };
+            isDefaultable &= field.IsDefaultable;
             if (ResolveFieldReference(field, firstIndex, members) is { } resolvedField)
             {
                 resolved ??= fields.ToBuilder();

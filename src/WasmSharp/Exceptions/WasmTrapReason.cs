@@ -69,4 +69,14 @@ public enum WasmTrapReason
     /// 構造体のフィールドにアクセスする参照がnull
     /// </summary>
     NullStructReference,
+
+    /// <summary>
+    /// 長さの取得または要素アクセスに使った配列参照がnull
+    /// </summary>
+    NullArrayReference,
+
+    /// <summary>
+    /// 配列の範囲外へのアクセス
+    /// </summary>
+    ArrayOutOfBounds,
 }

@@ -173,6 +173,20 @@ internal static class FunctionValidator
                     ValidateStructInstruction(instruction, descriptor.Validation);
                     break;
 
+                case ValidationRule.ArrayNew:
+                case ValidationRule.ArrayNewDefault:
+                case ValidationRule.ArrayNewFixed:
+                case ValidationRule.ArrayGet:
+                case ValidationRule.ArrayGetPacked:
+                case ValidationRule.ArraySet:
+                    ValidateArrayInstruction(instruction, descriptor.Validation);
+                    break;
+
+                case ValidationRule.ArrayLen:
+                    Pop(WasmValueKind.ArrayRef, instruction.ByteOffset);
+                    stack.Add(WasmValueKind.I32);
+                    break;
+
                 case ValidationRule.I31Get:
                     Pop(WasmValueKind.I31Ref, instruction.ByteOffset);
                     stack.Add(WasmValueKind.I32);
@@ -692,6 +706,56 @@ internal static class FunctionValidator
             {
                 Pop(receiver, offset);
                 stack.Add(field.ValueType);
+            }
+        }
+
+        void ValidateArrayInstruction(DecodedInstruction instruction, ValidationRule rule)
+        {
+            var offset = instruction.ByteOffset;
+            var array = ArrayInstructionValidation.RequireType(
+                module.Types.AsSpan(),
+                instruction.Index,
+                rule,
+                offset,
+                moduleFunctionIndex
+            );
+            var elementType = array.ElementType.ValueType;
+            switch (rule)
+            {
+                case ValidationRule.ArrayNew:
+                case ValidationRule.ArrayNewDefault:
+                    Pop(WasmValueKind.I32, offset);
+                    if (rule == ValidationRule.ArrayNew)
+                    {
+                        Pop(elementType, offset);
+                    }
+                    stack.Add(WasmValueType.ArrayReference(array, isNullable: false));
+                    break;
+                case ValidationRule.ArrayNewFixed:
+                    var count = instruction.SecondaryIndex;
+                    var frame = frames[^1];
+                    if (frame.Unreachable)
+                    {
+                        // 到達不能な位置では不足分の型を問わない。現在のフレームに積まれている値だけを検査する。
+                        count = Math.Min(count, (uint)(stack.Count - frame.Height));
+                    }
+                    for (var remaining = count; remaining > 0; remaining--)
+                    {
+                        Pop(elementType, offset);
+                    }
+                    stack.Add(WasmValueType.ArrayReference(array, isNullable: false));
+                    break;
+                case ValidationRule.ArrayGet:
+                case ValidationRule.ArrayGetPacked:
+                    Pop(WasmValueKind.I32, offset);
+                    Pop(WasmValueType.ArrayReference(array, isNullable: true), offset);
+                    stack.Add(elementType);
+                    break;
+                case ValidationRule.ArraySet:
+                    Pop(elementType, offset);
+                    Pop(WasmValueKind.I32, offset);
+                    Pop(WasmValueType.ArrayReference(array, isNullable: true), offset);
+                    break;
             }
         }
 

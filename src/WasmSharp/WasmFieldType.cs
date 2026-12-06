@@ -20,11 +20,35 @@ public readonly struct WasmFieldType
     /// </summary>
     public WasmPackedType PackedType { get; }
 
+    internal bool IsDefaultable => ValueType is not { IsReference: true, IsNullable: false };
+
     internal WasmFieldType(WasmValueType valueType, bool isMutable, WasmPackedType packedType)
     {
         ValueType = valueType;
         IsMutable = isMutable;
         PackedType = packedType;
+    }
+
+    internal WasmValue Pack(WasmValue value)
+    {
+        return PackedType switch
+        {
+            WasmPackedType.I8 => WasmValue.FromI32(value.AsI32() & 0xFF),
+            WasmPackedType.I16 => WasmValue.FromI32(value.AsI32() & 0xFFFF),
+            _ => value,
+        };
+    }
+
+    internal WasmValue Unpack(WasmValue value, bool signed)
+    {
+        // 詰め込み値はPackでゼロ拡張している。符号付きで読むときだけ格納幅に合わせて拡張し直す。
+        if (!signed)
+        {
+            return value;
+        }
+        return PackedType == WasmPackedType.I8
+            ? WasmValue.FromI32(unchecked((sbyte)value.AsI32()))
+            : WasmValue.FromI32(unchecked((short)value.AsI32()));
     }
 
     internal bool Accepts(WasmFieldType child)

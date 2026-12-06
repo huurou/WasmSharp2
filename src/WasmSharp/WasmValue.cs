@@ -308,6 +308,17 @@ public readonly struct WasmValue
         return AsStruct();
     }
 
+    internal static WasmValue FromArray(WasmArray array)
+    {
+        return new WasmValue(WasmValueKind.ArrayRef, 0, 0, array);
+    }
+
+    internal WasmArray AsArray()
+    {
+        EnsureKind(WasmValueKind.ArrayRef);
+        return (WasmArray)_reference!;
+    }
+
     /// <summary>
     /// 関数への参照またはnullからfuncrefのvalueを構築する
     /// </summary>
@@ -338,7 +349,9 @@ public readonly struct WasmValue
     {
         var host = new WasmValue(WasmValueKind.AnyRef, 0, 0, value);
         // 外部化したWasm参照のオブジェクトも、ホスト参照として受け取ったときは区別して保持する。
-        return value is ExternalizedReference or WasmStruct ? new ExternalizedReference(host).InternalValue : host;
+        return value is ExternalizedReference or WasmStruct or WasmArray
+            ? new ExternalizedReference(host).InternalValue
+            : host;
     }
 
     /// <summary>
@@ -357,6 +370,7 @@ public readonly struct WasmValue
         return AsExternRef() switch
         {
             WasmStruct structure => FromStruct(structure),
+            WasmArray array => FromArray(array),
             ExternalizedReference wrapped => wrapped.InternalValue,
             var host => FromHostRef(host),
         };
@@ -364,8 +378,11 @@ public readonly struct WasmValue
 
     internal WasmValue ExternalizeAny()
     {
-        // 構造体は、繰り返し外部化しても同じ実体をホストに渡す。
-        if (Kind is WasmValueKind.AnyRef or WasmValueKind.StructRef || _reference is ExternalizedReference)
+        // 構造体と配列は、繰り返し外部化しても同じ実体をホストに渡す。
+        if (
+            Kind is WasmValueKind.AnyRef or WasmValueKind.StructRef or WasmValueKind.ArrayRef
+            || _reference is ExternalizedReference
+        )
         {
             return FromExternRef(_reference);
         }

@@ -103,7 +103,7 @@ internal enum ImmediateKind
     CastBranch,
 
     /// <summary>
-    /// 符号なしLEB128で符号化された2個の32ビット添字
+    /// 符号なしLEB128で符号化された2個の32ビット整数 通常は添字の組、array.new_fixedでは型番号と要素数
     /// </summary>
     IndexPair,
 

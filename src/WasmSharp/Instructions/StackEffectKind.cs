@@ -241,6 +241,36 @@ internal enum StackEffectKind
     StructSet,
 
     /// <summary>
+    /// 初期値と要素数を取り除き、非nullの配列参照を積む
+    /// </summary>
+    ArrayNew,
+
+    /// <summary>
+    /// 要素数を取り除き、既定値で初期化した配列の参照を積む
+    /// </summary>
+    ArrayNewDefault,
+
+    /// <summary>
+    /// 即値で指定した個数の値を取り除き、非nullの配列参照を積む
+    /// </summary>
+    ArrayNewFixed,
+
+    /// <summary>
+    /// 配列参照と添字を取り除き、要素の値を積む
+    /// </summary>
+    ArrayGet,
+
+    /// <summary>
+    /// 配列参照、添字、書き込む値を取り除く
+    /// </summary>
+    ArraySet,
+
+    /// <summary>
+    /// 配列参照を取り除き、要素数をi32として積む
+    /// </summary>
+    ArrayLen,
+
+    /// <summary>
     /// 最上位の参照を非nullに絞り込む
     /// </summary>
     RefAsNonNull,

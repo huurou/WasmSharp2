@@ -241,6 +241,41 @@ internal enum ValidationRule
     StructSet,
 
     /// <summary>
+    /// 要素の初期値とi32の要素数を検証し、非nullの配列参照を積む
+    /// </summary>
+    ArrayNew,
+
+    /// <summary>
+    /// 要素を既定値で初期化できることと要素数がi32であることを検証する
+    /// </summary>
+    ArrayNewDefault,
+
+    /// <summary>
+    /// 即値で指定した個数の初期値を要素型に照らして検証する
+    /// </summary>
+    ArrayNewFixed,
+
+    /// <summary>
+    /// 詰め込み型でない配列の参照とi32の添字を検証する
+    /// </summary>
+    ArrayGet,
+
+    /// <summary>
+    /// i8またはi16の配列参照とi32の添字を検証する
+    /// </summary>
+    ArrayGetPacked,
+
+    /// <summary>
+    /// 要素が可変であることと、配列参照・添字・書き込む値の型を検証する
+    /// </summary>
+    ArraySet,
+
+    /// <summary>
+    /// nullを許す配列参照を受け取り、要素数をi32として積む
+    /// </summary>
+    ArrayLen,
+
+    /// <summary>
     /// 参照型の入力を検証し、同じヒープ型の非null参照を積む
     /// </summary>
     RefAsNonNull,
