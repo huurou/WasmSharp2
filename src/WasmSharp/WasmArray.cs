@@ -40,7 +40,7 @@ internal sealed class WasmArray
         uint? functionIndex = null
     )
     {
-        if (length > Array.MaxLength)
+        if (ExceedsStorageLimit(length))
         {
             throw new WasmImplementationLimitException(
                 "配列の長さがコレクションの保持上限を超えました。",
@@ -53,6 +53,11 @@ internal sealed class WasmArray
         var value = initialValue ?? WasmValue.CreateInitialValue(type.ElementType.ValueType.Kind);
         array._elements.AsSpan().Fill(type.ElementType.Pack(value));
         return WasmValue.FromArray(array);
+    }
+
+    internal static bool ExceedsStorageLimit(uint length)
+    {
+        return length > Array.MaxLength;
     }
 
     internal static WasmValue CreateFixed(WasmArrayType type, ReadOnlySpan<WasmValue> elements)

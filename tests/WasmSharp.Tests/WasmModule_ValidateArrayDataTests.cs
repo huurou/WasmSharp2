@@ -6,7 +6,10 @@ namespace WasmSharp.Tests;
 internal partial class WasmModule_ValidateTests
 {
     [Test]
-    [Arguments("00FB0900001A", "array type is not numeric or vector")]
+    [Arguments(
+        "00FB0900001A",
+        "array type is not numeric or vector: 参照型の配列要素はデータセグメントから初期化できません"
+    )]
     [Arguments("00FB120100", "array type is not numeric or vector")]
     [Arguments("00FB120001", "array is immutable")] // 不変配列ではデータ番号や要素型より可変性を先に検査する
     [Arguments("00FB0901011A", "unknown data segment 1")]

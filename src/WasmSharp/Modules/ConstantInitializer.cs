@@ -165,13 +165,8 @@ internal static class ConstantInitializer
         if (instructions is [var single])
         {
             var rule = instructionSet[single.Opcode].Validation;
-            if (
-                rule
-                is ValidationRule.Constant
-                    or ValidationRule.RefFunc
-                    or ValidationRule.GlobalGet
-                    or ValidationRule.StructNewDefault
-            )
+            // struct.newとarray.new_fixedは、初期値が0個でも新しい実体を生成するため、各命令の生成処理に進む。
+            if (rule is not (ValidationRule.StructNew or ValidationRule.ArrayNewFixed))
             {
                 return ReadValue(single, rule, globals, functions, types);
             }

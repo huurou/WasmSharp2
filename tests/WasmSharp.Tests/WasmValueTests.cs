@@ -703,6 +703,19 @@ internal class WasmValue_AsStructRefTests
     }
 }
 
+internal class WasmValue_AsArrayRefTests
+{
+    [Test]
+    public async Task 配列参照のnullから参照先を取得する_実体がないため拒否する()
+    {
+        // Arrange
+        var value = WasmValue.FromNullReference(WasmValueKind.ArrayRef);
+
+        // Act & Assert
+        await Assert.That(value.AsArrayRef).ThrowsExactly<InvalidOperationException>();
+    }
+}
+
 internal class WasmValue_AsHostRefTests
 {
     [Test]

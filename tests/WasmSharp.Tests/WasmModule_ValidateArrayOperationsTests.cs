@@ -23,16 +23,36 @@ internal partial class WasmModule_ValidateTests
     }
 
     [Test]
-    [Arguments("FB0604", "unknown type 4")]
-    [Arguments("FB080300", "non-array type 3")]
-    [Arguments("4100FB0702", "array type is not defaultable")] // 要素数0でも非null参照は既定値にできない
-    [Arguments("D00041004200FB0E00", "array is immutable")]
-    [Arguments("D0014100FB0B01", "array is packed")]
-    [Arguments("D0004100FB0C00", "array is unpacked")]
+    [Arguments("4200FB0800021A")] // i64を1個積み、2個要求する
+    [Arguments("41084200FB0800011A1A")] // i32とi64を積み、最後のi64だけを要求する
+    public async Task 到達不能なブロックでArrayNewFixedを検証する_ブロック内で積んだ値を指定個数まで初期値に使う(string body)
+    {
+        // Arrange
+        var module = ReferenceControlModule.Create(
+            [2, 0x5E, 0x7E, 0, 0x60, 0, 1, 0x7F],
+            [0x41, 7, 0x02, 0x40, 0x00, .. Convert.FromHexString(body), 0x0B],
+            typeIndex: 1
+        );
+
+        // Act
+        var validated = module.Validate();
+
+        // Assert
+        await Assert.That(validated).IsSameReferenceAs(module);
+    }
+
+    [Test]
+    [Arguments("FB0604", "unknown type 4: 参照する配列型が存在しません")]
+    [Arguments("FB080300", "non-array type 3: 指定した型は配列型ではありません")]
+    [Arguments("4100FB0702", "array type is not defaultable: 非nullの参照要素には初期値が必要")] // 要素数0でも非null参照は既定値にできない
+    [Arguments("D00041004200FB0E00", "array is immutable: この配列の要素は変更できません")]
+    [Arguments("D0014100FB0B01", "array is packed: 詰め込み要素の読み取りには拡張方法が必要")]
+    [Arguments("D0004100FB0C00", "array is unpacked: 詰め込み要素だけを拡張できます")]
     [Arguments("D0004100FB0D00", "array is unpacked")]
     [Arguments("41004102FB0600", "type mismatch")] // i64の初期値にi32を渡す
     [Arguments("42004202FB0600", "type mismatch")] // 個数にi64を渡す
-    [Arguments("4200FB080002", "type mismatch")] // 固定要素が1個足りない
+    [Arguments("4200FB080002", "type mismatch: 命令の入力値が不足")] // 固定要素が1個足りない
+    [Arguments("4100FB080002", "type mismatch: 命令の入力型が一致しません")]
     [Arguments("004200FB080102", "type mismatch")] // 到達不能でもスタック上のi64はi8に格納できない
     [Arguments("D0014100FB0B00", "type mismatch")] // 別の配列型の参照から読む
     [Arguments("D0004200FB0B00", "type mismatch")] // 添字にi64を渡す

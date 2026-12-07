@@ -47,6 +47,7 @@ internal partial class WasmFunction_InvokeTests
         using (Assert.Multiple())
         {
             await Assert.That(error!.Reason).IsEqualTo(WasmImplementationLimitReason.CollectionSize);
+            await Assert.That(error.Message).Contains("配列の長さがコレクションの保持上限を超え");
             await Assert.That(error.Limit).IsEqualTo(Array.MaxLength);
             await Assert.That(error.Location).IsEqualTo(new WasmFailureLocation(WasmProcessingStage.Invoke, offset, 0));
             await Assert.That(next.Values.Single().AsI32()).IsEqualTo(1);

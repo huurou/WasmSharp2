@@ -372,6 +372,7 @@ internal static class ModuleBinaryFormat
         }
         var fields = ImmutableArray.CreateBuilder<WasmFieldType>();
         do
+        // Stryker disable once Block,Statement: fields.Addを取り除くとfields.Countが増えず、ループが終了しない。
         {
             fields.Add(ReadField(ref reader, "フィールド"));
         } while (fields.Count < count);

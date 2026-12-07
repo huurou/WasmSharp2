@@ -110,6 +110,7 @@ internal partial class RunnerCli_RunTests
     [Arguments("structref", true)]
     [Arguments("eqref", true)]
     [Arguments("i31ref", false)]
+    [Arguments("arrayref", false)]
     public async Task 構造体参照を異なる型パターンで照合する_構造体とeqの期待値だけが成立する(string expected, bool matches)
     {
         // Arrange

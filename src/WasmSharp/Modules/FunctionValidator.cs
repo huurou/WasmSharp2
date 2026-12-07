@@ -11,6 +11,8 @@ namespace WasmSharp.Modules;
 /// </summary>
 internal static class FunctionValidator
 {
+    private const string MissingOperandMessage = "命令の入力値が不足しています。";
+
     /// <summary>
     /// 定義関数の参照と値スタックの型を検証し、対応する線形実行コードを作成する
     /// </summary>
@@ -733,17 +735,7 @@ internal static class FunctionValidator
                     stack.Add(WasmValueType.ArrayReference(array, isNullable: false));
                     break;
                 case ValidationRule.ArrayNewFixed:
-                    var count = instruction.FixedElementCount;
-                    var frame = frames[^1];
-                    if (frame.Unreachable)
-                    {
-                        // 到達不能な位置では不足分の型を問わない。現在のフレームに積まれている値だけを検査する。
-                        count = Math.Min(count, (uint)(stack.Count - frame.Height));
-                    }
-                    for (var remaining = count; remaining > 0; remaining--)
-                    {
-                        Pop(elementType, offset);
-                    }
+                    PopFixedElements(instruction.FixedElementCount);
                     stack.Add(WasmValueType.ArrayReference(array, isNullable: false));
                     break;
                 case ValidationRule.ArrayNewSegment:
@@ -789,6 +781,24 @@ internal static class FunctionValidator
                     PopArrayAndIndex(source);
                     PopArrayAndIndex(array);
                     break;
+            }
+
+            void PopFixedElements(uint required)
+            {
+                var frame = frames[^1];
+                var available = stack.Count - frame.Height;
+                var present = (int)Math.Min(required, (uint)available);
+                var first = stack.Count - present;
+                for (var index = stack.Count - 1; index >= first; index--)
+                {
+                    CheckType(stack[index], elementType, offset);
+                }
+                // スタックにある初期値の型を確認した後、到達可能な位置でだけ個数の不足を報告する。
+                if (required > (uint)available && !frame.Unreachable)
+                {
+                    throw CreateException(MissingOperandMessage, offset);
+                }
+                stack.RemoveRange(first, present);
             }
 
             void PopArrayAndIndex(WasmArrayType type)
@@ -1036,7 +1046,7 @@ internal static class FunctionValidator
                     return default;
                 }
 
-                throw CreateException("命令の入力値が不足しています。", byteOffset);
+                throw CreateException(MissingOperandMessage, byteOffset);
             }
             var actual = stack[^1];
             stack.RemoveAt(stack.Count - 1);

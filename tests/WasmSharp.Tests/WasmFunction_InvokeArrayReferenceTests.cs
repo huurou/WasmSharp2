@@ -121,6 +121,31 @@ internal partial class WasmFunction_InvokeTests
         await Assert.That((same, different)).IsEqualTo((1, 0));
     }
 
+    [Test]
+    public async Task 同じ配列を指す配列参照とホスト参照を外部化して戻す_参照の種類を区別しどちらからも元の配列を取得できる()
+    {
+        // Arrange
+        var context = new WasmExecutionContext();
+        var array = CreateArrayCastOperand(context, DerivedArray);
+        var target = array.AsArrayRef();
+        var host = WasmValue.FromHostRef(target);
+        var (internalize, externalize) = CreateNonNullExternConversions(context);
+
+        // Act
+        var externalArray = externalize.Invoke(context, [array]).Values.Single();
+        var restoredArray = internalize.Invoke(context, [externalArray]).Values.Single();
+        var externalHost = externalize.Invoke(context, [host]).Values.Single();
+        var restoredHost = internalize.Invoke(context, [externalHost]).Values.Single();
+
+        // Assert
+        using (Assert.Multiple())
+        {
+            await Assert.That(externalArray.AsExternRef()).IsSameReferenceAs(target);
+            await Assert.That(restoredArray.AsArrayRef()).IsSameReferenceAs(target);
+            await Assert.That(restoredHost.AsHostRef()).IsSameReferenceAs(target);
+        }
+    }
+
     private static WasmValue CreateArrayCastOperand(WasmExecutionContext context, byte? sourceType)
     {
         return sourceType is { } type

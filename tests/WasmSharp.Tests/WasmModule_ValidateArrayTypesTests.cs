@@ -33,11 +33,17 @@ internal partial class WasmModule_ValidateTests
 
         // Act & Assert
         var error = await Assert.That(() => module.Validate()).ThrowsExactly<WasmValidateException>();
-        await Assert.That(error!.Message).StartsWith("sub type 1 does not match super type 0");
+        using (Assert.Multiple())
+        {
+            await Assert.That(error!.Message).StartsWith("sub type 1 does not match super type 0");
+            await Assert.That(error.Message).Contains("要素の可変性と詰め込み型が一致する配列型");
+            await Assert.That(error.Message).Contains("書き込み可能な要素には親と同値の値型");
+        }
     }
 
     [Test]
     [Arguments("025E7F004F01005E7F00", "sub type 1 has final super type 0: finalな配列型", 16L)]
+    [Arguments("014E025E7F004F01005E7F00", "sub type 1 has final super type 0: finalな配列型", 18L)]
     [Arguments("025E6301005E7F00", "unknown type 1", 13L)] // 要素型が後続グループを参照する
     [Arguments("014E025E6301005E630200", "unknown type 2", 19L)] // 再帰グループの2番目の配列が存在しない型を参照する
     public async Task 配列の親がfinalであるか要素の型番号を解決できない_検証で型番号の位置を報告する(

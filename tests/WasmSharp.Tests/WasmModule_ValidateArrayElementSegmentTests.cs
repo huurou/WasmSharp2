@@ -7,7 +7,7 @@ internal partial class WasmModule_ValidateTests
 {
     [Test]
     [Arguments("D000410041004100FB130001", "array is immutable")] // 転送元の型も異なるが、不変配列を先に拒否する
-    [Arguments("41004100FB0A01001A", "type mismatch")] // nullableのセグメントから非null要素の配列は作れない
+    [Arguments("41004100FB0A01001A", "type mismatch: 要素セグメントの参照型を配列の要素型に代入できません")] // nullableのセグメントから非null要素の配列は作れない
     [Arguments("D002410041004100FB130201", "type mismatch")] // externrefのセグメントをfuncrefの配列に書き込めない
     [Arguments("41004100FB0A02021A", "unknown elem segment 2")]
     [Arguments("42004100FB0A02001A", "type mismatch")] // 転送元の開始位置はi32

@@ -10,7 +10,7 @@ internal partial class WasmModule_ValidateTests
     [Arguments("D001410042074100FB1001", "type mismatch")] // i8にi64を書き込む
     [Arguments("D000410041074100FB1001", "type mismatch")] // 型番号1の指定に対して型番号0の配列参照を渡す
     [Arguments("00FB110001", "array is immutable")]
-    [Arguments("00FB110102", "array types do not match")] // i16からi8へはコピーできない
+    [Arguments("00FB110102", "array types do not match: コピー元の要素をコピー先の格納型に代入できません")] // i16からi8へはコピーできない
     [Arguments("00FB110103", "array types do not match")] // i32からi8へはコピーできない
     [Arguments("00FB110405", "array types do not match")] // eqrefから非nullのi31参照へはコピーできない
     [Arguments("00FB110007", "unknown type 7")] // コピー先の可変性より先にコピー元の型番号を検証する
