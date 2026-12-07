@@ -106,6 +106,19 @@ internal class WasmValueType_StructReferenceTests
     }
 }
 
+internal class WasmValueType_ArrayReferenceTests
+{
+    [Test]
+    public async Task 配列型の引数にnullを渡す_例外の引数名はarrayTypeになる()
+    {
+        // Act & Assert
+        var failure = await Assert
+            .That(() => WasmValueType.ArrayReference(null!, true))
+            .ThrowsExactly<ArgumentNullException>();
+        await Assert.That(failure!.ParamName).IsEqualTo("arrayType");
+    }
+}
+
 internal class WasmValueType_AcceptsTests
 {
     [Test]

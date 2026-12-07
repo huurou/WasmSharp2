@@ -35,7 +35,7 @@ public abstract class WasmDefinedType
         var valid = true;
         foreach (var member in members)
         {
-            var structure = new StructureReader(member);
+            var structure = member.ReadStructure();
             hash.Add(structure.Header);
             while (
                 // Stryker disable once Boolean: 条件を反転すると、要素が空の型で読み取りを繰り返す。
@@ -158,9 +158,13 @@ public abstract class WasmDefinedType
 
     private static WasmDefinedType CreateMember(TypeDeclaration declaration, WasmDefinedType[]? group, int position)
     {
-        return declaration.IsStruct
-            ? new WasmStructType(group, position, declaration.IsFinal)
-            : new WasmFunctionType(group, position, declaration.IsFinal);
+        return declaration.ReferenceKind switch
+        {
+            WasmValueKind.FuncRef => new WasmFunctionType(group, position, declaration.IsFinal),
+            WasmValueKind.StructRef => new WasmStructType(group, position, declaration.IsFinal),
+            WasmValueKind.ArrayRef => new WasmArrayType(group, position, declaration.IsFinal),
+            _ => throw new InvalidOperationException(),
+        };
     }
 
     internal void AppendGroupTo(List<WasmDefinedType> types)
@@ -200,7 +204,18 @@ public abstract class WasmDefinedType
         return resolved?.MoveToImmutable() ?? values;
     }
 
-    private protected static WasmValueType? ResolveReference(
+    private protected static WasmFieldType? ResolveFieldReference(
+        WasmFieldType field,
+        int firstIndex,
+        ReadOnlySpan<WasmDefinedType> members
+    )
+    {
+        return ResolveReference(field.ValueType, firstIndex, members) is { } valueType
+            ? new WasmFieldType(valueType, field.IsMutable, field.PackedType)
+            : null;
+    }
+
+    private static WasmValueType? ResolveReference(
         WasmValueType value,
         int firstIndex,
         ReadOnlySpan<WasmDefinedType> members
@@ -224,6 +239,8 @@ public abstract class WasmDefinedType
     );
 
     private protected abstract bool MatchesSupertype(WasmDefinedType parent);
+
+    private protected abstract StructureReader ReadStructure();
 
     /// <summary>
     /// モジュールの型番号に依存せず、参照先を含めた定義型の同値性を判定する
@@ -288,8 +305,8 @@ public abstract class WasmDefinedType
             {
                 var a = left.GetGroupMember(index);
                 var b = right.GetGroupMember(index);
-                var first = new StructureReader(a);
-                var second = new StructureReader(b);
+                var first = a.ReadStructure();
+                var second = b.ReadStructure();
                 if (first.Header != second.Header)
                 {
                     return false;
@@ -358,7 +375,7 @@ public abstract class WasmDefinedType
     /// <summary>
     /// 定義の各型列を区別し、上位型、引数、結果、フィールドを宣言順に読み取る
     /// </summary>
-    private ref struct StructureReader
+    private protected ref struct StructureReader
     {
         private ReadOnlySpan<WasmValueType> _supertypes;
         private ReadOnlySpan<WasmValueType> _parameters;
@@ -367,18 +384,17 @@ public abstract class WasmDefinedType
 
         internal (bool IsFinal, WasmValueKind Kind, int Supertypes, int Parameters, int Results, int Fields) Header { get; }
 
-        internal StructureReader(WasmDefinedType type)
+        internal StructureReader(
+            WasmDefinedType type,
+            ReadOnlySpan<WasmValueType> parameters = default,
+            ReadOnlySpan<WasmValueType> results = default,
+            ReadOnlySpan<WasmFieldType> fields = default
+        )
         {
             _supertypes = type._supertypes.AsSpan();
-            if (type is WasmFunctionType function)
-            {
-                _parameters = function.ParameterTypes.AsSpan();
-                _results = function.ResultTypes.AsSpan();
-            }
-            else
-            {
-                _fields = ((WasmStructType)type).Fields.AsSpan();
-            }
+            _parameters = parameters;
+            _results = results;
+            _fields = fields;
             Header = (
                 type.IsFinal,
                 type.ReferenceKind,
@@ -450,6 +466,22 @@ public abstract class WasmDefinedType
     }
 
     private protected abstract string DescribeComposite(ref int remaining, ImmutableStack<WasmDefinedType> path);
+
+    private protected static string DescribeField(
+        WasmFieldType field,
+        ref int remaining,
+        ImmutableStack<WasmDefinedType> path
+    )
+    {
+        var value = DescribeValue(field.ValueType, ref remaining, path);
+        var storage = field.PackedType switch
+        {
+            WasmPackedType.I8 => "i8",
+            WasmPackedType.I16 => "i16",
+            _ => value,
+        };
+        return field.IsMutable ? $"(mut {storage})" : storage;
+    }
 
     private protected static string DescribeValue(
         WasmValueType value,

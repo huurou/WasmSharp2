@@ -6,12 +6,15 @@ namespace WasmSharp.Tests;
 internal partial class WasmModule_DecodeTests
 {
     [Test]
+    [Arguments(WasmSpecVersion.Core2, "015E7801", "malformed function type", 11L)]
+    [Arguments(WasmSpecVersion.Core3, "015E4000", "malformed storage type: 配列要素", 12L)]
+    [Arguments(WasmSpecVersion.Core3, "015E7802", "malformed mutability: 配列要素", 13L)]
     [Arguments(WasmSpecVersion.Core2, "014E01600000", "malformed function type", 11L)]
     [Arguments(WasmSpecVersion.Core2, "014F00600000", "malformed function type", 11L)]
     [Arguments(WasmSpecVersion.Core2, "015000600000", "malformed function type", 11L)]
     [Arguments(WasmSpecVersion.Core3, "014F005000600000", "malformed definition type", 13L)]
     [Arguments(WasmSpecVersion.Core3, "014E014E00", "malformed definition type", 13L)]
-    public async Task 仕様上許可されない位置に型宣言がある_Decodeが該当する型の位置を報告する(
+    public async Task 選択した仕様で型宣言の符号化が不正である_Decodeが該当箇所の位置を報告する(
         WasmSpecVersion version,
         string section,
         string diagnostic,
@@ -148,7 +151,7 @@ internal partial class WasmModule_DecodeTests
 
     [Test]
     [Arguments("0A", "throw_ref")]
-    [Arguments("FB0F", "array.len")]
+    [Arguments("1200", "return_call")]
     [Arguments("FD8002", "i8x16.relaxed_swizzle")]
     public async Task Core3の関数本体に未対応の割当がある_その命令名を報告する(string opcode, string name)
     {
@@ -275,16 +278,16 @@ internal partial class WasmModule_DecodeTests
     }
 
     [Test]
-    public async Task Core3のグローバル初期化式にarrayNewがある_未対応の命令名を報告する()
+    public async Task Core3のグローバル初期化式に未対応の命令がある_その命令名を報告する()
     {
         // Arrange
-        var bytes = HostLinkingModuleBinary.Create(HostLinkingModuleBinary.Globals((0x6F, false, [0xFB, 0x06, 0, 0x0B])));
+        var bytes = HostLinkingModuleBinary.Create(HostLinkingModuleBinary.Globals((0x6F, false, [0x0A, 0x0B])));
 
         // Act & Assert
         var exception = await Assert
             .That(() => WasmModule.Decode(bytes, WasmSpecVersion.Core3))
             .ThrowsExactly<WasmUnsupportedFeatureException>();
-        await Assert.That(exception!.Feature).IsEqualTo("array.new");
+        await Assert.That(exception!.Feature).IsEqualTo("throw_ref");
     }
 
     [Test]

@@ -32,15 +32,20 @@ public sealed class WasmStructType : WasmDefinedType
         for (var index = 0; index < fields.Length; index++)
         {
             var field = fields[index];
-            isDefaultable &= field.ValueType is not { IsReference: true, IsNullable: false };
-            if (ResolveReference(field.ValueType, firstIndex, members) is { } valueType)
+            isDefaultable &= field.IsDefaultable;
+            if (ResolveFieldReference(field, firstIndex, members) is { } resolvedField)
             {
                 resolved ??= fields.ToBuilder();
-                resolved[index] = new WasmFieldType(valueType, field.IsMutable, field.PackedType);
+                resolved[index] = resolvedField;
             }
         }
         Fields = resolved?.MoveToImmutable() ?? fields;
         IsDefaultable = isDefaultable;
+    }
+
+    private protected override StructureReader ReadStructure()
+    {
+        return new StructureReader(this, fields: Fields.AsSpan());
     }
 
     private protected override bool MatchesSupertype(WasmDefinedType parent)
@@ -69,14 +74,7 @@ public sealed class WasmStructType : WasmDefinedType
                 text.Append(" …");
                 break;
             }
-            var value = DescribeValue(field.ValueType, ref remaining, path);
-            var storage = field.PackedType switch
-            {
-                WasmPackedType.I8 => "i8",
-                WasmPackedType.I16 => "i16",
-                _ => value,
-            };
-            text.Append(field.IsMutable ? $" (field (mut {storage}))" : $" (field {storage})");
+            text.Append($" (field {DescribeField(field, ref remaining, path)})");
         }
         return text.Append(')').ToString();
     }

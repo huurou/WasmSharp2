@@ -86,6 +86,11 @@ public sealed class WasmFunctionType : WasmDefinedType
         );
     }
 
+    private protected override StructureReader ReadStructure()
+    {
+        return new StructureReader(this, ParameterTypes.AsSpan(), ResultTypes.AsSpan());
+    }
+
     private protected override bool MatchesSupertype(WasmDefinedType parent)
     {
         return parent is WasmFunctionType function

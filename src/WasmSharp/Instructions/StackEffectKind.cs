@@ -241,6 +241,56 @@ internal enum StackEffectKind
     StructSet,
 
     /// <summary>
+    /// 初期値と要素数を取り除き、非nullの配列参照を積むスタック効果
+    /// </summary>
+    ArrayNew,
+
+    /// <summary>
+    /// 要素数を取り除き、既定値で初期化した配列への非null参照を積むスタック効果
+    /// </summary>
+    ArrayNewDefault,
+
+    /// <summary>
+    /// 即値で指定した個数の値を取り除き、非nullの配列参照を積むスタック効果
+    /// </summary>
+    ArrayNewFixed,
+
+    /// <summary>
+    /// セグメント内の開始位置と要素数を取り除き、非nullの配列参照を積むスタック効果
+    /// </summary>
+    ArrayNewSegment,
+
+    /// <summary>
+    /// 配列参照と添字を取り除き、要素の値を積むスタック効果
+    /// </summary>
+    ArrayGet,
+
+    /// <summary>
+    /// 配列参照、添字、書き込む値を消費するスタック効果
+    /// </summary>
+    ArraySet,
+
+    /// <summary>
+    /// 配列参照を取り除き、要素数をi32として積むスタック効果
+    /// </summary>
+    ArrayLen,
+
+    /// <summary>
+    /// 配列参照、開始位置、書き込む値、要素数を消費するスタック効果
+    /// </summary>
+    ArrayFill,
+
+    /// <summary>
+    /// コピー先とコピー元の配列参照と開始位置、およびコピーする要素数を消費するスタック効果
+    /// </summary>
+    ArrayCopy,
+
+    /// <summary>
+    /// 配列参照、書き込み先の添字、セグメント内の開始位置、要素数を消費するスタック効果
+    /// </summary>
+    ArrayInitSegment,
+
+    /// <summary>
     /// 最上位の参照を非nullに絞り込む
     /// </summary>
     RefAsNonNull,

@@ -188,14 +188,16 @@ public sealed class WasmInstance
     }
 
     /// <summary>
-    /// リソースの保持上限による失敗に定義の位置を付ける
+    /// 保持上限の例外にセクションIDとバイト位置を付けて返します。
+    /// 元の例外にバイト位置がなければ、リソース定義の位置を使います。
     /// </summary>
     private static WasmImplementationLimitException ResourceLimit(
         WasmImplementationLimitException exception,
-        long byteOffset,
+        long definitionOffset,
         byte sectionId
     )
     {
+        var byteOffset = exception.Location?.ByteOffset ?? definitionOffset;
         return new WasmImplementationLimitException(
             exception.Message,
             exception.Reason,

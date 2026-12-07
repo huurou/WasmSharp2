@@ -50,6 +50,11 @@ public readonly struct WasmValueType : IEquatable<WasmValueType>
     /// </summary>
     public WasmStructType? StructType => DefinedType as WasmStructType;
 
+    /// <summary>
+    /// 具体的な配列参照型が要求する配列型
+    /// </summary>
+    public WasmArrayType? ArrayType => DefinedType as WasmArrayType;
+
     internal WasmDefinedType? DefinedType { get; }
 
     /// <summary>
@@ -115,6 +120,19 @@ public readonly struct WasmValueType : IEquatable<WasmValueType>
     {
         ArgumentNullException.ThrowIfNull(structType);
         return DefinedReference(structType, isNullable);
+    }
+
+    /// <summary>
+    /// 指定した配列型への参照型を返します。
+    /// </summary>
+    /// <param name="arrayType">参照先の配列型</param>
+    /// <param name="isNullable">null参照を許可するかどうか</param>
+    /// <returns>指定した配列型とnull可否を持つ参照型</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="arrayType"/>がnullの場合</exception>
+    public static WasmValueType ArrayReference(WasmArrayType arrayType, bool isNullable)
+    {
+        ArgumentNullException.ThrowIfNull(arrayType);
+        return DefinedReference(arrayType, isNullable);
     }
 
     internal static WasmValueType DefinedReference(WasmDefinedType type, bool isNullable)
@@ -218,6 +236,7 @@ public readonly struct WasmValueType : IEquatable<WasmValueType>
             _ when value.IsNullReference => BottomReference(value.Kind, true),
             WasmValueKind.FuncRef => FunctionReference(value.AsFuncRef()!.Type, false),
             WasmValueKind.StructRef => StructReference(value.AsStruct().Type, false),
+            WasmValueKind.ArrayRef => ArrayReference(value.AsArray().Type, false),
             _ => ((WasmValueType)value.Kind).AsNonNullable(),
         };
         return Accepts(actual);

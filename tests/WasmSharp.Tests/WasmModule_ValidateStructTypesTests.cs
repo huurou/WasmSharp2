@@ -99,6 +99,7 @@ internal partial class WasmModule_ValidateTests
     [Arguments("5F016B00", "5F016D00")] // 不変structrefから不変eqref
     [Arguments("5F017F00", "5F017F01")] // 可変性の追加
     [Arguments("5F017F01", "5F017F00")] // 可変性の除去
+    [Arguments("5F017F00", "5E7F00")] // 要素とフィールドの格納型が同じでも、配列型の上位型には構造体型を指定できない
     [Arguments("600000", "5F00")] // 関数型を構造体型で継承
     [Arguments("5F00", "600000")] // 構造体型を関数型で継承
     public async Task 親型と宣言の種類または先頭フィールドが両立しない_上位型との不一致を報告する(

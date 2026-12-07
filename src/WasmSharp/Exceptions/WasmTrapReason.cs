@@ -26,12 +26,12 @@ public enum WasmTrapReason
     InvalidConversionToInteger,
 
     /// <summary>
-    /// メモリの範囲外へのアクセス
+    /// メモリまたはデータセグメントの範囲外へのアクセス
     /// </summary>
     MemoryOutOfBounds,
 
     /// <summary>
-    /// テーブルの範囲外へのアクセス
+    /// テーブルまたは要素セグメントの範囲外へのアクセス
     /// </summary>
     TableOutOfBounds,
 
@@ -69,4 +69,14 @@ public enum WasmTrapReason
     /// 構造体のフィールドにアクセスする参照がnull
     /// </summary>
     NullStructReference,
+
+    /// <summary>
+    /// 配列の操作に使った参照がnull
+    /// </summary>
+    NullArrayReference,
+
+    /// <summary>
+    /// 配列の範囲外へのアクセス
+    /// </summary>
+    ArrayOutOfBounds,
 }

@@ -1,7 +1,7 @@
 namespace WasmSharp;
 
 /// <summary>
-/// フィールドに宣言できる詰め込み型
+/// 構造体のフィールドまたは配列要素に宣言できる詰め込み型
 /// </summary>
 public enum WasmPackedType
 {

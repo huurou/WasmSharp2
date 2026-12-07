@@ -11,6 +11,8 @@ namespace WasmSharp.Modules;
 /// </summary>
 internal static class FunctionValidator
 {
+    private const string MissingOperandMessage = "命令の入力値が不足しています。";
+
     /// <summary>
     /// 定義関数の参照と値スタックの型を検証し、対応する線形実行コードを作成する
     /// </summary>
@@ -171,6 +173,24 @@ internal static class FunctionValidator
                 case ValidationRule.StructGetPacked:
                 case ValidationRule.StructSet:
                     ValidateStructInstruction(instruction, descriptor.Validation);
+                    break;
+
+                case ValidationRule.ArrayNew:
+                case ValidationRule.ArrayNewDefault:
+                case ValidationRule.ArrayNewFixed:
+                case ValidationRule.ArrayNewSegment:
+                case ValidationRule.ArrayInitSegment:
+                case ValidationRule.ArrayGet:
+                case ValidationRule.ArrayGetPacked:
+                case ValidationRule.ArraySet:
+                case ValidationRule.ArrayFill:
+                case ValidationRule.ArrayCopy:
+                    ValidateArrayInstruction(instruction, descriptor);
+                    break;
+
+                case ValidationRule.ArrayLen:
+                    Pop(WasmValueKind.ArrayRef, instruction.ByteOffset);
+                    stack.Add(WasmValueKind.I32);
                     break;
 
                 case ValidationRule.I31Get:
@@ -695,6 +715,99 @@ internal static class FunctionValidator
             }
         }
 
+        void ValidateArrayInstruction(DecodedInstruction instruction, InstructionDescriptor descriptor)
+        {
+            var rule = descriptor.Validation;
+            var offset = instruction.ByteOffset;
+            var validation = new ArrayInstructionValidation(offset, 10, moduleFunctionIndex);
+            var types = module.Types.AsSpan();
+            var array = validation.RequireType(types, instruction.Index, rule);
+            var elementType = array.ElementType.ValueType;
+            switch (rule)
+            {
+                case ValidationRule.ArrayNew:
+                case ValidationRule.ArrayNewDefault:
+                    Pop(WasmValueKind.I32, offset);
+                    if (rule == ValidationRule.ArrayNew)
+                    {
+                        Pop(elementType, offset);
+                    }
+                    stack.Add(WasmValueType.ArrayReference(array, isNullable: false));
+                    break;
+                case ValidationRule.ArrayNewFixed:
+                    PopFixedElements(instruction.FixedElementCount);
+                    stack.Add(WasmValueType.ArrayReference(array, isNullable: false));
+                    break;
+                case ValidationRule.ArrayNewSegment:
+                case ValidationRule.ArrayInitSegment:
+                    if (descriptor.Immediate == ImmediateKind.TypeAndDataIndex)
+                    {
+                        RequireDataSegment(instruction.SecondaryIndex, offset);
+                        validation.RequireDataElementType(array);
+                    }
+                    else if (!elementType.Accepts(GetElementType(instruction.SecondaryIndex, offset)))
+                    {
+                        throw CreateException("要素セグメントの参照型を配列の要素型に代入できません。", offset);
+                    }
+                    Pop(WasmValueKind.I32, offset);
+                    Pop(WasmValueKind.I32, offset);
+                    if (rule == ValidationRule.ArrayNewSegment)
+                    {
+                        stack.Add(WasmValueType.ArrayReference(array, isNullable: false));
+                    }
+                    else
+                    {
+                        PopArrayAndIndex(array);
+                    }
+                    break;
+                case ValidationRule.ArrayGet:
+                case ValidationRule.ArrayGetPacked:
+                    PopArrayAndIndex(array);
+                    stack.Add(elementType);
+                    break;
+                case ValidationRule.ArraySet:
+                case ValidationRule.ArrayFill:
+                    if (rule == ValidationRule.ArrayFill)
+                    {
+                        Pop(WasmValueKind.I32, offset);
+                    }
+                    Pop(elementType, offset);
+                    PopArrayAndIndex(array);
+                    break;
+                case ValidationRule.ArrayCopy:
+                    var source = validation.RequireType(types, instruction.SecondaryIndex, rule);
+                    validation.RequireCopyTypes(array, source);
+                    Pop(WasmValueKind.I32, offset);
+                    PopArrayAndIndex(source);
+                    PopArrayAndIndex(array);
+                    break;
+            }
+
+            void PopFixedElements(uint required)
+            {
+                var frame = frames[^1];
+                var available = stack.Count - frame.Height;
+                var present = (int)Math.Min(required, (uint)available);
+                var first = stack.Count - present;
+                for (var index = stack.Count - 1; index >= first; index--)
+                {
+                    CheckType(stack[index], elementType, offset);
+                }
+                // スタックにある初期値の型を確認した後、到達可能な位置でだけ個数の不足を報告する。
+                if (required > (uint)available && !frame.Unreachable)
+                {
+                    throw CreateException(MissingOperandMessage, offset);
+                }
+                stack.RemoveRange(first, present);
+            }
+
+            void PopArrayAndIndex(WasmArrayType type)
+            {
+                Pop(WasmValueKind.I32, offset);
+                Pop(WasmValueType.ArrayReference(type, isNullable: true), offset);
+            }
+        }
+
         WasmFunctionType GetTypeSignature(uint index, long byteOffset)
         {
             return ModuleValidator.RequireFunctionType(
@@ -933,7 +1046,7 @@ internal static class FunctionValidator
                     return default;
                 }
 
-                throw CreateException("命令の入力値が不足しています。", byteOffset);
+                throw CreateException(MissingOperandMessage, byteOffset);
             }
             var actual = stack[^1];
             stack.RemoveAt(stack.Count - 1);

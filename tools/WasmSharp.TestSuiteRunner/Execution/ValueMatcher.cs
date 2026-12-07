@@ -359,10 +359,8 @@ internal static class ValueMatcher
                 "externref" => true,
                 "anyref" => !isFunction,
                 "funcref" => isFunction,
-                "eqref" => actual.Kind is WasmValueKind.I31Ref or WasmValueKind.StructRef,
-                "i31ref" => actual.Kind == WasmValueKind.I31Ref,
-                "structref" => actual.Kind == WasmValueKind.StructRef,
-                _ => false,
+                "eqref" => actual.Kind is WasmValueKind.I31Ref or WasmValueKind.StructRef or WasmValueKind.ArrayRef,
+                _ => expected.Type == ValueCodec.GetTypeName(actual.Kind),
             },
             // ref.hostと、それを外部参照に包んだref.externは同じ番号でも異なる。
             Core3ReferenceMatch.Identity => expected.Type == ValueCodec.GetTypeName(actual.Kind)

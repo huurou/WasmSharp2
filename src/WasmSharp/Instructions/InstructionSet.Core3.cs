@@ -119,20 +119,146 @@ namespace WasmSharp.Instructions;
     ValidationRule.StructSet,
     nameof(Interpreter.StructSet)
 )]
-[Instruction(Core3, 0xFB, 0x06, "array.new")]
-[Instruction(Core3, 0xFB, 0x07, "array.new_default")]
-[Instruction(Core3, 0xFB, 0x08, "array.new_fixed")]
-[Instruction(Core3, 0xFB, 0x09, "array.new_data")]
-[Instruction(Core3, 0xFB, 0x0A, "array.new_elem")]
-[Instruction(Core3, 0xFB, 0x0B, "array.get")]
-[Instruction(Core3, 0xFB, 0x0C, "array.get_s")]
-[Instruction(Core3, 0xFB, 0x0D, "array.get_u")]
-[Instruction(Core3, 0xFB, 0x0E, "array.set")]
-[Instruction(Core3, 0xFB, 0x0F, "array.len")]
-[Instruction(Core3, 0xFB, 0x10, "array.fill")]
-[Instruction(Core3, 0xFB, 0x11, "array.copy")]
-[Instruction(Core3, 0xFB, 0x12, "array.init_data")]
-[Instruction(Core3, 0xFB, 0x13, "array.init_elem")]
+[Instruction(
+    Core3,
+    0xFB,
+    0x06,
+    "array.new",
+    ImmediateKind.Index,
+    StackEffectKind.ArrayNew,
+    ValidationRule.ArrayNew,
+    nameof(Interpreter.ArrayNew)
+)]
+[Instruction(
+    Core3,
+    0xFB,
+    0x07,
+    "array.new_default",
+    ImmediateKind.Index,
+    StackEffectKind.ArrayNewDefault,
+    ValidationRule.ArrayNewDefault,
+    nameof(Interpreter.ArrayNewDefault)
+)]
+[Instruction(
+    Core3,
+    0xFB,
+    0x08,
+    "array.new_fixed",
+    ImmediateKind.TypeAndElementCount,
+    StackEffectKind.ArrayNewFixed,
+    ValidationRule.ArrayNewFixed,
+    nameof(Interpreter.ArrayNewFixed)
+)]
+[Instruction(
+    Core3,
+    0xFB,
+    0x09,
+    "array.new_data",
+    ImmediateKind.TypeAndDataIndex,
+    StackEffectKind.ArrayNewSegment,
+    ValidationRule.ArrayNewSegment,
+    nameof(Interpreter.ArrayNewData)
+)]
+[Instruction(
+    Core3,
+    0xFB,
+    0x0A,
+    "array.new_elem",
+    ImmediateKind.IndexPair,
+    StackEffectKind.ArrayNewSegment,
+    ValidationRule.ArrayNewSegment,
+    nameof(Interpreter.ArrayNewElem)
+)]
+[Instruction(
+    Core3,
+    0xFB,
+    0x0B,
+    "array.get",
+    ImmediateKind.Index,
+    StackEffectKind.ArrayGet,
+    ValidationRule.ArrayGet,
+    nameof(Interpreter.ArrayGet)
+)]
+[Instruction(
+    Core3,
+    0xFB,
+    0x0C,
+    "array.get_s",
+    ImmediateKind.Index,
+    StackEffectKind.ArrayGet,
+    ValidationRule.ArrayGetPacked,
+    nameof(Interpreter.ArrayGetSigned)
+)]
+[Instruction(
+    Core3,
+    0xFB,
+    0x0D,
+    "array.get_u",
+    ImmediateKind.Index,
+    StackEffectKind.ArrayGet,
+    ValidationRule.ArrayGetPacked,
+    nameof(Interpreter.ArrayGet)
+)]
+[Instruction(
+    Core3,
+    0xFB,
+    0x0E,
+    "array.set",
+    ImmediateKind.Index,
+    StackEffectKind.ArraySet,
+    ValidationRule.ArraySet,
+    nameof(Interpreter.ArraySet)
+)]
+[Instruction(
+    Core3,
+    0xFB,
+    0x0F,
+    "array.len",
+    ImmediateKind.None,
+    StackEffectKind.ArrayLen,
+    ValidationRule.ArrayLen,
+    nameof(Interpreter.ArrayLen)
+)]
+[Instruction(
+    Core3,
+    0xFB,
+    0x10,
+    "array.fill",
+    ImmediateKind.Index,
+    StackEffectKind.ArrayFill,
+    ValidationRule.ArrayFill,
+    nameof(Interpreter.ArrayFill)
+)]
+[Instruction(
+    Core3,
+    0xFB,
+    0x11,
+    "array.copy",
+    ImmediateKind.IndexPair,
+    StackEffectKind.ArrayCopy,
+    ValidationRule.ArrayCopy,
+    nameof(Interpreter.ArrayCopy)
+)]
+[Instruction(
+    Core3,
+    0xFB,
+    0x12,
+    "array.init_data",
+    ImmediateKind.TypeAndDataIndex,
+    StackEffectKind.ArrayInitSegment,
+    ValidationRule.ArrayInitSegment,
+    nameof(Interpreter.ArrayInitData)
+)]
+[Instruction(
+    Core3,
+    0xFB,
+    0x13,
+    "array.init_elem",
+    ImmediateKind.IndexPair,
+    StackEffectKind.ArrayInitSegment,
+    ValidationRule.ArrayInitSegment,
+    nameof(Interpreter.ArrayInitElem)
+)]
 [Instruction(
     Core3,
     0xFB,

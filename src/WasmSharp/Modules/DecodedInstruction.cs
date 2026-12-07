@@ -34,9 +34,14 @@ internal readonly struct DecodedInstruction
     internal uint Index { get; }
 
     /// <summary>
-    /// 2個の添字を持つ命令の2番目の番号
+    /// 2番目の添字またはarray.new_fixedの要素数
     /// </summary>
     internal uint SecondaryIndex { get; }
+
+    /// <summary>
+    /// array.new_fixedが即値で指定する要素数
+    /// </summary>
+    internal uint FixedElementCount => SecondaryIndex;
 
     /// <summary>
     /// メモリ命令のアラインメント指数とオフセット
@@ -101,7 +106,7 @@ internal readonly struct DecodedInstruction
     /// <param name="labels">候補と既定ラベル 他の命令では非defaultの空配列</param>
     /// <param name="typeImmediate">値型、キャスト分岐の型対、またはselectが所有する型配列</param>
     /// <param name="memoryArgument">メモリ命令の即値 他の命令ではdefault</param>
-    /// <param name="secondaryIndex">2番目の添字 他の命令では0</param>
+    /// <param name="secondaryIndex">2番目の添字またはarray.new_fixedの要素数 他の命令では0</param>
     /// <param name="shuffleLanes">shuffleの選択値 他の命令では非defaultの空配列</param>
     /// <param name="laneIndex">laneの添字 他の命令では0</param>
     private DecodedInstruction(
@@ -216,16 +221,34 @@ internal readonly struct DecodedInstruction
     }
 
     /// <summary>
-    /// 2個の添字の即値を持つ入力命令を構築する
+    /// 2個の添字を持つ入力命令を構築します。
     /// </summary>
     /// <param name="opcode">命令の識別子</param>
     /// <param name="index">符号化順で最初の添字</param>
     /// <param name="secondaryIndex">符号化順で2番目の添字</param>
     /// <param name="byteOffset">入力バイナリ上の命令のバイト位置</param>
-    /// <returns>2個の添字以外の即値を既定値に統一した命令</returns>
+    /// <returns>指定した2個の即値を持つ命令</returns>
     internal static DecodedInstruction WithIndexPair(OpcodeKey opcode, uint index, uint secondaryIndex, long byteOffset)
     {
         return new(opcode, byteOffset, index: index, secondaryIndex: secondaryIndex);
+    }
+
+    /// <summary>
+    /// 型番号と要素数を持つ配列生成命令を構築します。
+    /// </summary>
+    /// <param name="opcode">命令の識別子</param>
+    /// <param name="typeIndex">配列の型番号</param>
+    /// <param name="elementCount">スタックから取り出す初期値の個数</param>
+    /// <param name="byteOffset">入力バイナリ上の命令のバイト位置</param>
+    /// <returns>指定した型番号と要素数を持つ命令</returns>
+    internal static DecodedInstruction WithTypeAndElementCount(
+        OpcodeKey opcode,
+        uint typeIndex,
+        uint elementCount,
+        long byteOffset
+    )
+    {
+        return new DecodedInstruction(opcode, byteOffset, index: typeIndex, secondaryIndex: elementCount);
     }
 
     /// <summary>

@@ -29,7 +29,7 @@ internal static partial class Interpreter
     }
 
     /// <summary>
-    /// null同士、同じ31ビットのi31同士、または同じ実体への構造体参照同士なら1を積む
+    /// null同士、同じ31ビットのi31同士、または同じ構造体や同じ配列を指す参照同士なら1を積みます。
     /// </summary>
     internal static ExecutionResult RefEq(InterpreterContext context, in Instruction instruction)
     {

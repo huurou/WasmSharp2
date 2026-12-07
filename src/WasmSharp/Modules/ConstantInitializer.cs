@@ -96,6 +96,17 @@ internal static class ConstantInitializer
                 }
                 resultType = WasmValueType.StructReference(type, isNullable: false);
             }
+            else if (IsConstantArrayCreation(descriptor.Validation))
+            {
+                resultType = ValidateArrayCreation(
+                    instruction,
+                    descriptor.Validation,
+                    types,
+                    sectionId,
+                    operands,
+                    ref count
+                );
+            }
             else
             {
                 resultType = ValidateResultInstruction(
@@ -154,7 +165,8 @@ internal static class ConstantInitializer
         if (instructions is [var single])
         {
             var rule = instructionSet[single.Opcode].Validation;
-            if (rule != ValidationRule.StructNew)
+            // struct.newとarray.new_fixedは、初期値が0個でも新しい実体を生成するため、各命令の生成処理に進む。
+            if (rule is not (ValidationRule.StructNew or ValidationRule.ArrayNewFixed))
             {
                 return ReadValue(single, rule, globals, functions, types);
             }
@@ -181,6 +193,28 @@ internal static class ConstantInitializer
                 var type = (WasmStructType)types[(int)instruction.Index];
                 count -= type.Fields.Length;
                 result = WasmStruct.Create(type, operands.Slice(count, type.Fields.Length));
+            }
+            else if (IsConstantArrayCreation(descriptor.Validation))
+            {
+                var type = (WasmArrayType)types[(int)instruction.Index];
+                if (descriptor.Validation == ValidationRule.ArrayNewFixed)
+                {
+                    var length = (int)instruction.FixedElementCount;
+                    count -= length;
+                    result = WasmArray.CreateFixed(type, operands.Slice(count, length));
+                }
+                else
+                {
+                    var length = (uint)operands[--count].AsI32();
+                    WasmValue? initialValue = descriptor.Validation == ValidationRule.ArrayNew ? operands[--count] : null;
+                    result = WasmArray.Create(
+                        type,
+                        length,
+                        initialValue,
+                        WasmProcessingStage.Instantiate,
+                        instruction.ByteOffset
+                    );
+                }
             }
             else
             {
@@ -267,6 +301,7 @@ internal static class ConstantInitializer
                         descriptor.ConstantBinaryOperation is not null
                         || descriptor.ConstantReferenceOperation is not null
                         || descriptor.Validation is ValidationRule.StructNew or ValidationRule.StructNewDefault
+                        || IsConstantArrayCreation(descriptor.Validation)
                     )
                 )
             )
@@ -279,6 +314,45 @@ internal static class ConstantInitializer
             "定数式に使用できない命令です。",
             location
         );
+    }
+
+    private static bool IsConstantArrayCreation(ValidationRule rule)
+    {
+        return rule is ValidationRule.ArrayNew or ValidationRule.ArrayNewDefault or ValidationRule.ArrayNewFixed;
+    }
+
+    private static WasmValueType ValidateArrayCreation(
+        DecodedInstruction instruction,
+        ValidationRule rule,
+        ReadOnlySpan<WasmDefinedType> types,
+        byte sectionId,
+        ReadOnlySpan<WasmValueType> operands,
+        ref int count
+    )
+    {
+        var validation = new ArrayInstructionValidation(instruction.ByteOffset, sectionId);
+        var type = validation.RequireType(types, instruction.Index, rule);
+        uint elementCount;
+        if (rule == ValidationRule.ArrayNewFixed)
+        {
+            elementCount = instruction.FixedElementCount;
+        }
+        else
+        {
+            if (count == 0 || operands[--count].Kind != WasmValueKind.I32)
+            {
+                throw InvalidOperand(instruction, sectionId);
+            }
+            elementCount = rule == ValidationRule.ArrayNew ? 1u : 0u;
+        }
+        for (var remaining = elementCount; remaining > 0; remaining--)
+        {
+            if (count == 0 || !type.ElementType.ValueType.Accepts(operands[--count]))
+            {
+                throw InvalidOperand(instruction, sectionId);
+            }
+        }
+        return WasmValueType.ArrayReference(type, isNullable: false);
     }
 
     private static WasmValidateException InvalidOperand(DecodedInstruction instruction, byte sectionId)

@@ -17,7 +17,7 @@ internal class TypeDeclaration_ConstructorTests
         // Assert
         using (Assert.Multiple())
         {
-            await Assert.That(declaration.IsStruct).IsTrue();
+            await Assert.That(declaration.ReferenceKind).IsEqualTo(WasmValueKind.StructRef);
             await Assert.That(declaration.Fields.IsDefault).IsFalse();
             await Assert.That(declaration.Fields.IsDefaultOrEmpty).IsTrue();
         }

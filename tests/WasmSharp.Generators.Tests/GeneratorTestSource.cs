@@ -13,6 +13,7 @@ internal static class GeneratorTestSource
         {
             public sealed class WasmFunction;
             internal sealed class WasmStruct;
+            internal sealed class WasmArray;
             public readonly record struct WasmValueType(WasmValueKind Kind, bool IsNullable = false)
             {
                 public static implicit operator WasmValueType(WasmValueKind kind) => new WasmValueType(kind, kind.IsReference());

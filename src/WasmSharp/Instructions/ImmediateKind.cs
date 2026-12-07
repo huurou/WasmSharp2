@@ -78,6 +78,11 @@ internal enum ImmediateKind
     DataAndMemoryIndex,
 
     /// <summary>
+    /// 配列の型番号にデータセグメントの番号が続くu32の組
+    /// </summary>
+    TypeAndDataIndex,
+
+    /// <summary>
     /// データインデックスを表すu32
     /// </summary>
     DataIndex,
@@ -126,4 +131,9 @@ internal enum ImmediateKind
     /// <see cref="MemoryArgument"/>に続けて1バイトのlane番号を指定する。
     /// </summary>
     MemoryArgumentLaneIndex,
+
+    /// <summary>
+    /// 配列の型番号に固定の要素数が続くu32の組
+    /// </summary>
+    TypeAndElementCount,
 }

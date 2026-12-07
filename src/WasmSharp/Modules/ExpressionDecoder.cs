@@ -58,7 +58,13 @@ internal static class ExpressionDecoder
                     reader.ReadU32(),
                     offset
                 ),
-                ImmediateKind.IndexPair => DecodedInstruction.WithIndexPair(
+                ImmediateKind.IndexPair or ImmediateKind.TypeAndDataIndex => DecodedInstruction.WithIndexPair(
+                    opcode,
+                    reader.ReadU32(),
+                    reader.ReadU32(),
+                    offset
+                ),
+                ImmediateKind.TypeAndElementCount => DecodedInstruction.WithTypeAndElementCount(
                     opcode,
                     reader.ReadU32(),
                     reader.ReadU32(),
